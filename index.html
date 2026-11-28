@@ -1161,7 +1161,7 @@ startProductAutocomplete();
 </div>
 </div>
   </section>
-                               </section><section id="backup" class="tab"><div class="card"><h2>Backup & Restore</h2><p>Export your records as a JSON backup file. Keep a copy somewhere safe.</p><div class="actions"><button class="primary" onclick="backup()">Download Backup</button><button class="secondary" onclick="showBackupText(JSON.stringify(db,null,2))">Show Backup Text</button><label class="secondary" style="display:inline-block">Restore Backup <input type="file" accept=".json,application/json" onchange="restore(event)" style="display:none"></label><button class="secondary" onclick="restorePasted()">Restore from copied text</button></div><div class="notice" style="margin-top:12px">This app stores data only in this browser on this device. It does not sync automatically to another phone.</div><div class="actions"><button class="danger" onclick="clearAll()">Delete all app data</button></div></div></section>
+                               </section><section id="backup" class="tab"><div class="card"><h2>Backup & Restore</h2><p>Export your records as a JSON backup file. Keep a copy somewhere safe.</p><div class="actions"><button class="primary" onclick="backupToMobile()">Save Backup to Mobile</button><button class="secondary" onclick="sendBackupEmail()">Send Backup by Email</button><button class="secondary" onclick="showBackupText(JSON.stringify(db,null,2))">Show Backup Text</button><label class="secondary" style="display:inline-block">Restore Backup <input type="file" accept=".json,application/json" onchange="restore(event)" style="display:none"></label><button class="secondary" onclick="restorePasted()">Restore from copied text</button></div><div class="notice" style="margin-top:12px">This app stores data only in this browser on this device. It does not sync automatically to another phone.</div><div class="actions"><button class="danger" onclick="clearAll()">Delete all app data</button></div></div></section>
 <section id="businessReports" class="tab">
 <div class="card">
 <h2>Daily Summary</h2>
@@ -2588,11 +2588,24 @@ function downloadInvoicePDF(x){
  alert('PDF export requested. Check Downloads. If your Android WebView blocks file saving, use Print and choose Save as PDF.');
 }
 function downloadBlob(blob,name){let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},30000)}
-async function backup(){
+function makeBackupFile(){
  let json=JSON.stringify(db,null,2),name='A-Hamza-Traders-Backup-'+today()+'.json';
- try{let file=new File([json],name,{type:'application/json'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'A.Hamza Traders Backup'});return}}
- catch(err){}
- try{downloadBlob(new Blob([json],{type:'application/json'}),name);showBackupText(json);alert('Backup export requested. If the file does not appear in Downloads, copy the backup text shown below.')}catch(err){showBackupText(json)}
+ return new File([json],name,{type:'application/json'});
+}
+function backupToMobile(){
+ let file=makeBackupFile();
+ try{downloadBlob(new Blob([file],{type:'application/json'}),file.name);alert('Backup file mobile ke Downloads folder mein save hogi.');}
+ catch(err){showBackupText(JSON.stringify(db,null,2));}
+}
+async function sendBackupEmail(){
+ let file=makeBackupFile();
+ try{
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:'A.Hamza Traders Backup',text:'A.Hamza Traders ka data backup'});
+   return;
+  }
+ }catch(err){if(err&&err.name==='AbortError')return;console.error('Backup share failed:',err);}
+ alert('Sharing available nahi. Pehle backup mobile mein save karein, phir Gmail mein attach karein.');
 }
 function showBackupText(json){
  let old=document.getElementById('backupFallback');if(old)old.remove();
