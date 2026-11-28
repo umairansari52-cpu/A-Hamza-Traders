@@ -729,18 +729,6 @@ startProductAutocomplete();
 <div class="card"><div class="muted">Total Customers</div><div class="metric" id="dashCustomers">0</div></div>
 <div class="card"><div class="muted">Products in Stock</div><div class="metric" id="dashProducts">0</div></div>
 </div>
-<div class="card" id="dailyBusinessSummary">
-<h3>📊 Daily Business Summary</h3><div class="muted" id="dashSummaryDate">Today</div>
-<div class="grid">
-<div><div class="muted">Normal + Sample Sales</div><div class="metric" id="dashSummarySales">Rs 0.00</div></div>
-<div><div class="muted">Purchase</div><div class="metric" id="dashSummaryPurchase">Rs 0.00</div></div>
-<div><div class="muted">Expenses</div><div class="metric" id="dashSummaryExpenses">Rs 0.00</div></div>
-<div><div class="muted">Customer Recovery</div><div class="metric" id="dashSummaryRecovery">Rs 0.00</div></div>
-<div><div class="muted">Gross Profit</div><div class="metric" id="dashSummaryProfit">Rs 0.00</div></div>
-<div><div class="muted">Net Profit After Expenses</div><div class="metric" id="dashSummaryNetProfit">Rs 0.00</div></div>
-</div>
-<div class="actions" style="margin-top:10px"><button class="secondary" onclick="gotoTab('businessReports')">Open Daily Report</button><button class="secondary" onclick="printDailySummary()">Print Summary</button><button class="secondary" onclick="shareDailySummary()">Share Summary</button></div>
-</div>
 <div class="card" id="quickActionsBox">
 <details>
 <summary style="background:linear-gradient(135deg,#073b78,#168bd2);color:white;padding:16px;border-radius:12px;font-size:18px;font-weight:900;cursor:pointer">⚡ Quick Actions <span>⌄</span></summary>
@@ -1173,7 +1161,7 @@ startProductAutocomplete();
 </div>
 </div>
   </section>
-                               </section><section id="backup" class="tab"><div class="card"><h2>Backup & Restore</h2><p>Export your records as a JSON backup file. Keep a copy somewhere safe.</p><div class="actions"><button class="primary" onclick="backupToMobile()">Save Backup to Mobile</button><button class="secondary" onclick="sendBackupEmail()">Send Backup by Email</button><button class="secondary" onclick="showBackupText(JSON.stringify(db,null,2))">Show Backup Text</button><label class="secondary" style="display:inline-block">Restore Backup <input type="file" accept=".json,application/json" onchange="restore(event)" style="display:none"></label><button class="secondary" onclick="restorePasted()">Restore from copied text</button></div><div class="notice" style="margin-top:12px">This app stores data only in this browser on this device. It does not sync automatically to another phone.</div><div class="actions"><button class="danger" onclick="clearAll()">Delete all app data</button></div></div></section>
+                               </section><section id="backup" class="tab"><div class="card"><h2>Backup & Restore</h2><p>Export your records as a JSON backup file. Keep a copy somewhere safe.</p><div class="actions"><button class="primary" onclick="backup()">Download Backup</button><button class="secondary" onclick="showBackupText(JSON.stringify(db,null,2))">Show Backup Text</button><label class="secondary" style="display:inline-block">Restore Backup <input type="file" accept=".json,application/json" onchange="restore(event)" style="display:none"></label><button class="secondary" onclick="restorePasted()">Restore from copied text</button></div><div class="notice" style="margin-top:12px">This app stores data only in this browser on this device. It does not sync automatically to another phone.</div><div class="actions"><button class="danger" onclick="clearAll()">Delete all app data</button></div></div></section>
 <section id="businessReports" class="tab">
 <div class="card">
 <h2>Daily Summary</h2>
@@ -2172,7 +2160,7 @@ function shareReportText(title,body){let msg=title+'\nA.Hamza Traders\n'+body;le
 function shareDailySummary(){let d=dailySummaryData(reportDate());shareReportText('Daily Summary','Date: '+d.date+'\nSales: Rs '+money(d.totalSales)+'\nPurchase: Rs '+money(d.totalPurchase)+'\nExpenses: Rs '+money(d.totalExpenses)+'\nRecovery: Rs '+money(d.recovery)+'\nGross Profit: Rs '+money(d.profit)+'\nProfit After Expenses: Rs '+money(d.netProfit))}
 function shareCustomerOutstanding(){let rows=db.customers.map(c=>({c,amount:balance(c)})).filter(x=>Math.abs(x.amount)>.004).sort((a,b)=>b.amount-a.amount);let body=rows.map(x=>x.c.name+': Rs '+money(x.amount)).join('\n')+'\nGrand Total: Rs '+money(rows.reduce((a,x)=>a+x.amount,0));shareReportText('Customer Outstanding',body||'No outstanding balance')}
 
-function renderDashboard(){document.querySelectorAll('#dashboard .card').forEach(el=>{if(/sales\s*profit/i.test(el.textContent||''))el.remove()});let d=today(),s=db.sales.filter(x=>x.date===d),sampleSales=s.filter(x=>x.kind==='sampleSale');document.getElementById('dashSales').textContent='Rs '+money(s.reduce((a,x)=>a+netSaleAmount(x),0));document.getElementById('dashSampleSales').textContent='Rs '+money(sampleSales.reduce((a,x)=>a+(+x.total||0),0));document.getElementById('dashCustomers').textContent=db.customers.length;document.getElementById('dashProducts').textContent=db.products.length;let v=dailySummaryData(d);[['dashSummaryDate',d],['dashSummarySales','Rs '+money(v.totalSales)],['dashSummaryPurchase','Rs '+money(v.totalPurchase)],['dashSummaryExpenses','Rs '+money(v.totalExpenses)],['dashSummaryRecovery','Rs '+money(v.recovery)],['dashSummaryProfit','Rs '+money(v.profit)],['dashSummaryNetProfit','Rs '+money(v.netProfit)]].forEach(([id,val])=>{let el=document.getElementById(id);if(el)el.textContent=val})}
+function renderDashboard(){document.querySelectorAll('#dashboard .card').forEach(el=>{if(/sales\s*profit/i.test(el.textContent||''))el.remove()});let d=today(),s=db.sales.filter(x=>x.date===d),sampleSales=s.filter(x=>x.kind==='sampleSale');document.getElementById('dashSales').textContent='Rs '+money(s.reduce((a,x)=>a+netSaleAmount(x),0));document.getElementById('dashSampleSales').textContent='Rs '+money(sampleSales.reduce((a,x)=>a+(+x.total||0),0));document.getElementById('dashCustomers').textContent=db.customers.length;document.getElementById('dashProducts').textContent=db.products.length}
 function renderSupplierOptions(){let m=new Map();[...(db.suppliers||[]).map(x=>x.name),...(db.purchases||[]).map(x=>x.supplier),...(db.supplierPayments||[]).map(x=>x.supplier)].filter(Boolean).forEach(n=>{let k=supplierKey(n);if(!m.has(k))m.set(k,String(n).trim().replace(/\\s+/g,' '))});let names=[...m.values()];document.getElementById('ledgerSupplier').innerHTML='<option value="">Choose supplier</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');document.getElementById('supplierList').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('')}
 function renderLedgerOptions(){
  let opts='<option value="">Choose customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
@@ -2600,24 +2588,11 @@ function downloadInvoicePDF(x){
  alert('PDF export requested. Check Downloads. If your Android WebView blocks file saving, use Print and choose Save as PDF.');
 }
 function downloadBlob(blob,name){let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},30000)}
-function makeBackupFile(){
+async function backup(){
  let json=JSON.stringify(db,null,2),name='A-Hamza-Traders-Backup-'+today()+'.json';
- return new File([json],name,{type:'application/json'});
-}
-function backupToMobile(){
- let file=makeBackupFile();
- try{downloadBlob(new Blob([file],{type:'application/json'}),file.name);alert('Backup file mobile ke Downloads folder mein save hogi.');}
- catch(err){showBackupText(JSON.stringify(db,null,2));}
-}
-async function sendBackupEmail(){
- let file=makeBackupFile();
- try{
-  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-   await navigator.share({files:[file],title:'A.Hamza Traders Backup',text:'A.Hamza Traders ka data backup'});
-   return;
-  }
- }catch(err){if(err&&err.name==='AbortError')return;console.error('Backup share failed:',err);}
- alert('Sharing available nahi. Pehle backup mobile mein save karein, phir Gmail mein attach karein.');
+ try{let file=new File([json],name,{type:'application/json'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'A.Hamza Traders Backup'});return}}
+ catch(err){}
+ try{downloadBlob(new Blob([json],{type:'application/json'}),name);showBackupText(json);alert('Backup export requested. If the file does not appear in Downloads, copy the backup text shown below.')}catch(err){showBackupText(json)}
 }
 function showBackupText(json){
  let old=document.getElementById('backupFallback');if(old)old.remove();
