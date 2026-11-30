@@ -1671,7 +1671,7 @@ function saveManualLedgerEntry(){
  const note=document.getElementById('manualLedgerNote').value.trim();
  if(!name||!Number.isFinite(amount)||amount<=0){alert('Customer name aur valid amount enter karein.');return;}
  db.manualLedgerCustomers ||= []; db.manualLedgerEntries ||= [];
- let customer=db.manualLedgerCustomers.find(x=>String(x.name).trim().toLowerCase()===name.toLowerCase());
+ let customer=(db.customers||[]).find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase())||db.manualLedgerCustomers.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
  if(!customer){customer={id:-Date.now(),name:name,phone:''};db.manualLedgerCustomers.push(customer);}
  db.manualLedgerEntries.push({id:Date.now()+Math.random(),customerId:customer.id,date,amount,type,note});
  if(!save())return;
@@ -2263,7 +2263,7 @@ function renderDashboard(){document.querySelectorAll('#dashboard .card').forEach
 function renderSupplierOptions(){let m=new Map();[...(db.suppliers||[]).map(x=>x.name),...(db.purchases||[]).map(x=>x.supplier),...(db.supplierPayments||[]).map(x=>x.supplier)].filter(Boolean).forEach(n=>{let k=supplierKey(n);if(!m.has(k))m.set(k,String(n).trim().replace(/\\s+/g,' '))});let names=[...m.values()];document.getElementById('ledgerSupplier').innerHTML='<option value="">Choose supplier</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');document.getElementById('supplierList').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('')}
 function renderLedgerOptions(){
  db.manualLedgerCustomers ||= []; db.manualLedgerEntries ||= [];
- const manualNameList=document.getElementById('manualLedgerCustomerList');if(manualNameList)manualNameList.innerHTML=[...new Set(db.manualLedgerCustomers.map(c=>String(c.name||'').trim()).filter(Boolean))].map(n=>`<option value="${esc(n)}"></option>`).join('');
+ const manualNameList=document.getElementById('manualLedgerCustomerList');if(manualNameList){const names=[...(db.customers||[]).map(c=>c.name),...(db.manualLedgerCustomers||[]).map(c=>c.name)].map(n=>String(n||'').trim()).filter(Boolean);manualNameList.innerHTML=[...new Set(names)].map(n=>`<option value="${esc(n)}"></option>`).join('');}
  let opts='<option value="">Choose customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')+db.manualLedgerCustomers.map(c=>`<option value="${c.id}">${esc(c.name)} (Manual)</option>`).join('');
  document.getElementById('ledgerCustomer').innerHTML=opts;
  document.getElementById('payCustomer').innerHTML='<option value="">Choose customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
@@ -2820,6 +2820,7 @@ width:100%!important;
       var error=document.getElementById('loginError');
       if(!user||!pass||!error){alert('Login screen load nahi hui. App refresh karein.');return;}
       if(user.value.trim()==='umair' && pass.value==='hamzaa'){
+        try{localStorage.setItem('ahtAuthenticated','1');}catch(storageError){}
         document.body.classList.add('authenticated');
         var screen=document.getElementById('loginScreen');
         if(screen)screen.style.display='none';
