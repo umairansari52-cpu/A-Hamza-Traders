@@ -1021,7 +1021,7 @@ startProductAutocomplete();
 <div class="card">
 <h3>Manual Customer Entry</h3>
 <div class="grid">
-<div><label>Manual Customer Name</label><input id="manualLedgerName" placeholder="Customer name"></div>
+<div><label>Manual Customer Name (Search / Select)</label><input id="manualLedgerName" list="manualLedgerCustomerList" placeholder="Type or select saved manual customer" autocomplete="off"><datalist id="manualLedgerCustomerList"></datalist></div>
 <div><label>Date</label><input id="manualLedgerDate" type="date"></div>
 <div><label>Amount (Rs)</label><input id="manualLedgerAmount" type="number" min=".01" step=".01" placeholder="Enter amount"></div>
 <div><label>Entry Type</label><select id="manualLedgerType"><option value="debit">Debit (Add)</option><option value="credit">Credit (Minus)</option></select></div>
@@ -2263,6 +2263,7 @@ function renderDashboard(){document.querySelectorAll('#dashboard .card').forEach
 function renderSupplierOptions(){let m=new Map();[...(db.suppliers||[]).map(x=>x.name),...(db.purchases||[]).map(x=>x.supplier),...(db.supplierPayments||[]).map(x=>x.supplier)].filter(Boolean).forEach(n=>{let k=supplierKey(n);if(!m.has(k))m.set(k,String(n).trim().replace(/\\s+/g,' '))});let names=[...m.values()];document.getElementById('ledgerSupplier').innerHTML='<option value="">Choose supplier</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');document.getElementById('supplierList').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('')}
 function renderLedgerOptions(){
  db.manualLedgerCustomers ||= []; db.manualLedgerEntries ||= [];
+ const manualNameList=document.getElementById('manualLedgerCustomerList');if(manualNameList)manualNameList.innerHTML=[...new Set(db.manualLedgerCustomers.map(c=>String(c.name||'').trim()).filter(Boolean))].map(n=>`<option value="${esc(n)}"></option>`).join('');
  let opts='<option value="">Choose customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')+db.manualLedgerCustomers.map(c=>`<option value="${c.id}">${esc(c.name)} (Manual)</option>`).join('');
  document.getElementById('ledgerCustomer').innerHTML=opts;
  document.getElementById('payCustomer').innerHTML='<option value="">Choose customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
