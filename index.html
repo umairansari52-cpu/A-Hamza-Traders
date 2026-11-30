@@ -1019,6 +1019,18 @@ startProductAutocomplete();
 </div>
 
 <div class="card">
+<h3>Manual Customer Entry</h3>
+<div class="grid">
+<div><label>Manual Customer Name</label><input id="manualLedgerName" placeholder="Customer name"></div>
+<div><label>Date</label><input id="manualLedgerDate" type="date"></div>
+<div><label>Amount (Rs)</label><input id="manualLedgerAmount" type="number" min=".01" step=".01" placeholder="Enter amount"></div>
+<div><label>Entry Type</label><select id="manualLedgerType"><option value="debit">Debit (Add)</option><option value="credit">Credit (Minus)</option></select></div>
+<div style="grid-column:1/-1"><label>Description / Remarks</label><input id="manualLedgerNote" placeholder="Details"></div>
+</div>
+<div class="actions"><button class="primary" onclick="saveManualLedgerEntry()">Save Manual Entry</button></div>
+</div>
+
+<div class="card">
 <h3>Record Customer Payment</h3>
 <div class="grid">
 
@@ -1207,7 +1219,7 @@ startProductAutocomplete();
 <script>
 const KEY='medicine_wholesale_v1';
 let db=load();
-function blank(){return {customers:[],products:[],sales:[],purchases:[],payments:[],suppliers:[],supplierPayments:[],bookers:[],orderSuppliers:[],expenses:[],adjustments:[],debitCredit:[],debitCreditOpening:0,productEntries:[],customerReturns:[]}}
+function blank(){return {manualLedgerCustomers:[],manualLedgerEntries:[],customers:[],products:[],sales:[],purchases:[],payments:[],suppliers:[],supplierPayments:[],bookers:[],orderSuppliers:[],expenses:[],adjustments:[],debitCredit:[],debitCreditOpening:0,productEntries:[],customerReturns:[]}}
 function load(){try{let d=JSON.parse(localStorage.getItem(KEY))||blank();d.suppliers ||= [];d.bookers ||= [];d.orderSuppliers ||= [];d.customerReturns ||= [];d.supplierPayments ||= [];d.payments ||= [];d.expenses ||= [];d.adjustments ||= [];d.debitCredit ||= [];if(typeof d.debitCreditOpening!=='number')d.debitCreditOpening=0;if(!Array.isArray(d.batches))d.batches=[];d.products ||= [];d.productEntries ||= [];d.products.forEach(p=>{p.tpRates=Array.isArray(p.tpRates)?p.tpRates:[];let known=d.batches.filter(b=>String(b.productId)===String(p.id)||((b.productName||'').toLowerCase()===(p.name||'').toLowerCase())).reduce((a,b)=>a+(+b.remaining||0),0);let missing=Math.max(0,(+p.stock||0)-known);if(missing>0)d.batches.push({id:'existing-'+p.id,productId:p.id,productName:p.name,tp:null,qty:missing,remaining:missing,kind:'existing'});});return d}catch(e){return blank()}}
 function renderProductsLedger(){
 let from=document.getElementById('plFrom').value||'0000-01-01';
@@ -1651,6 +1663,36 @@ function editCustomerPayment(i){
  p.note=note;
  if(save()){renderLedger();renderCustomerList();}
 }
+function saveManualLedgerEntry(){
+ const name=document.getElementById('manualLedgerName').value.trim();
+ const date=document.getElementById('manualLedgerDate').value||today();
+ const amount=Number(document.getElementById('manualLedgerAmount').value);
+ const type=document.getElementById('manualLedgerType').value;
+ const note=document.getElementById('manualLedgerNote').value.trim();
+ if(!name||!Number.isFinite(amount)||amount<=0){alert('Customer name aur valid amount enter karein.');return;}
+ db.manualLedgerCustomers ||= []; db.manualLedgerEntries ||= [];
+ let customer=db.manualLedgerCustomers.find(x=>String(x.name).trim().toLowerCase()===name.toLowerCase());
+ if(!customer){customer={id:-Date.now(),name:name,phone:''};db.manualLedgerCustomers.push(customer);}
+ db.manualLedgerEntries.push({id:Date.now()+Math.random(),customerId:customer.id,date,amount,type,note});
+ if(!save())return;
+ document.getElementById('manualLedgerName').value='';
+ document.getElementById('manualLedgerAmount').value='';
+ document.getElementById('manualLedgerNote').value='';
+ document.getElementById('ledgerCustomer').value=String(customer.id);
+ renderLedger();renderAllCustomerLedger();
+ alert('Manual entry saved. Debit balance mein add aur Credit minus hogi.');
+}
+function editManualLedgerEntry(entryId){
+ const e=(db.manualLedgerEntries||[]).find(x=>String(x.id)===String(entryId));if(!e)return;
+ const date=prompt('Date (YYYY-MM-DD)',e.date||today());if(date===null)return;
+ const amount=Number(prompt('Amount',e.amount));if(!Number.isFinite(amount)||amount<=0)return;
+ const type=prompt('Type: debit ya credit',e.type||'debit');if(type===null)return;
+ if(!['debit','credit'].includes(type.toLowerCase())){alert('Type debit ya credit likhein');return;}
+ const note=prompt('Description',e.note||'');if(note===null)return;
+ e.date=date;e.amount=amount;e.type=type.toLowerCase();e.note=note;
+ if(save()){renderLedger();renderAllCustomerLedger();}
+}
+function getLedgerCustomer(id){return (db.customers||[]).find(x=>String(x.id)===String(id))||(db.manualLedgerCustomers||[]).find(x=>String(x.id)===String(id));}
 function getCustomerLedgerRows(id){
  const isSampleSale=x=>String(x.kind||'').toLowerCase()==='samplesale'||!!x.sampleType||!!x.isSample||String(x.type||'').toLowerCase()==='sample';
  const customerSales=(db.sales||[]).filter(x=>String(x.customerId)===String(id));
@@ -1664,6 +1706,7 @@ function getCustomerLedgerRows(id){
   ...invoiceRows(normalSales),
   ...invoiceRows(sampleSales),
   ...db.payments.map((p,i)=>({p,i})).filter(x=>String(x.p.customerId)===String(id)).map(x=>({date:x.p.date,detail:(x.p.invoiceNo?'Payment against Invoice '+x.p.invoiceNo+' — ':'')+(x.p.note||'Payment received'),debit:0,credit:+x.p.amount||0,editIndex:x.i,no:x.p.invoiceNo||'-',invoiceAmount:0})),
+ ...(db.manualLedgerEntries||[]).filter(x=>String(x.customerId)===String(id)).map(x=>({date:x.date,detail:'MANUAL: '+(x.note||'Entry'),debit:x.type==='debit'?(+x.amount||0):0,credit:x.type==='credit'?(+x.amount||0):0,no:'-',invoiceAmount:0,manualEntryId:x.id})),
  ...(db.customerLedgerRemarks||[]).filter(x=>String(x.customerId)===String(id)).map(x=>({date:x.date,detail:'REMARK: '+x.remark,debit:0,credit:0,no:'-',invoiceAmount:0,isRemark:true}))
  ].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 }
@@ -1682,16 +1725,16 @@ alert('Customer ledger remarks saved');
 }
 }
 function renderLedger(){
- let id=+document.getElementById('ledgerCustomer').value,c=db.customers.find(x=>x.id===id),body=document.getElementById('ledgerRows');
+ let id=document.getElementById('ledgerCustomer').value,c=getLedgerCustomer(id),body=document.getElementById('ledgerRows');
  if(!c){body.innerHTML='';document.getElementById('ledgerBalance').textContent='Rs 0.00';return}
  let from=document.getElementById('ledgerFrom')?.value||'',to=document.getElementById('ledgerTo')?.value||'';
  let tx=getCustomerLedgerRows(id).filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)),bal=0;
- body.innerHTML=tx.map(x=>{bal+=x.debit-x.credit;return `<tr><td>${esc(x.date)}</td><td>${esc(x.detail)}${x.editIndex!==undefined?' <button class="secondary" onclick="editCustomerPayment('+x.editIndex+')">Edit</button>':''}</td><td>${money(x.debit)}</td><td>${money(x.credit)}</td><td>${money(bal)}</td></tr>`}).join('');
+ body.innerHTML=tx.map(x=>{bal+=x.debit-x.credit;return `<tr><td>${esc(x.date)}</td><td>${esc(x.detail)}${x.editIndex!==undefined?' <button class="secondary" onclick="editCustomerPayment('+x.editIndex+')">Edit</button>':(x.manualEntryId!==undefined?' <button class="secondary" onclick="editManualLedgerEntry('+JSON.stringify(x.manualEntryId)+')">Edit</button>':'')}</td><td>${money(x.debit)}</td><td>${money(x.credit)}</td><td>${money(bal)}</td></tr>`}).join('');
  document.getElementById('ledgerBalance').textContent='Rs '+money(bal);
 }
 function getAllCustomerLedgerData(){
 let from=document.getElementById('ledgerFrom')?.value||'',to=document.getElementById('ledgerTo')?.value||'';
-let rows=(db.customers||[]).map(customer=>{
+let rows=[...(db.customers||[]),...(db.manualLedgerCustomers||[])].map(customer=>{
 let tx=getCustomerLedgerRows(customer.id).filter(x=>(!from||x.date>=from)&&(!to||x.date<=to));
 let debit=tx.reduce((s,x)=>s+(+x.debit||0),0),credit=tx.reduce((s,x)=>s+(+x.credit||0),0);
 return {customer,debit,credit,balance:debit-credit};
@@ -1715,7 +1758,7 @@ let html='<h2>All Customers Ledger</h2><p>Date From: '+esc(from||'All')+' &nbsp;
 openPrintPage('All Customers Ledger',html);
 }
 function printCustomerLedger(){
- let id=+document.getElementById('ledgerCustomer').value,c=db.customers.find(x=>x.id===id);
+ let id=document.getElementById('ledgerCustomer').value,c=getLedgerCustomer(id);
  if(!c){alert('Pehle customer select karein');return}
  let from=document.getElementById('ledgerFrom')?.value||'',to=document.getElementById('ledgerTo')?.value||'';
  let rows=getCustomerLedgerRows(id).filter(x=>(!from||x.date>=from)&&(!to||x.date<=to));
@@ -2219,11 +2262,11 @@ function shareCustomerOutstanding(){let rows=db.customers.map(c=>({c,amount:bala
 function renderDashboard(){document.querySelectorAll('#dashboard .card').forEach(el=>{if(/sales\s*profit/i.test(el.textContent||''))el.remove()});let d=today(),s=db.sales.filter(x=>x.date===d),sampleSales=s.filter(x=>x.kind==='sampleSale');document.getElementById('dashSales').textContent='Rs '+money(s.reduce((a,x)=>a+netSaleAmount(x),0));document.getElementById('dashSampleSales').textContent='Rs '+money(sampleSales.reduce((a,x)=>a+(+x.total||0),0));document.getElementById('dashCustomers').textContent=db.customers.length;document.getElementById('dashProducts').textContent=db.products.length}
 function renderSupplierOptions(){let m=new Map();[...(db.suppliers||[]).map(x=>x.name),...(db.purchases||[]).map(x=>x.supplier),...(db.supplierPayments||[]).map(x=>x.supplier)].filter(Boolean).forEach(n=>{let k=supplierKey(n);if(!m.has(k))m.set(k,String(n).trim().replace(/\\s+/g,' '))});let names=[...m.values()];document.getElementById('ledgerSupplier').innerHTML='<option value="">Choose supplier</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');document.getElementById('supplierList').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('')}
 function renderLedgerOptions(){
- let opts='<option value="">Choose customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+ db.manualLedgerCustomers ||= []; db.manualLedgerEntries ||= [];
+ let opts='<option value="">Choose customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')+db.manualLedgerCustomers.map(c=>`<option value="${c.id}">${esc(c.name)} (Manual)</option>`).join('');
  document.getElementById('ledgerCustomer').innerHTML=opts;
- document.getElementById('payCustomer').innerHTML=opts;
- 
-  }
+ document.getElementById('payCustomer').innerHTML='<option value="">Choose customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+}
 function fillDatalists(){
  renderBookingNameMasters();
  let customers=(db.customers||[]).map(c=>`<option value="${esc(c.name)}">`).join('');
