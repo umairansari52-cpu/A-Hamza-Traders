@@ -1350,7 +1350,7 @@ function nextNo(prefix,arr){return prefix+'-'+String(arr.length+1).padStart(5,'0
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');renderAll()});
 function gotoTab(id){document.querySelector(`nav button[data-tab="${id}"]`).click()}
 
-function loginApp(){let u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPass').value;if(u==='umair'&&p==='hamzaa'){try{localStorage.setItem('ahtAuthenticated','1')}catch(e){}document.body.classList.add('authenticated');document.getElementById('loginScreen').style.display='none';}else{document.getElementById('loginError').textContent='Incorrect username or password.'}}
+function loginApp(){let u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPass').value;if(u==='umair'&&p==='hamzaa'){try{sessionStorage.setItem('ahtAuthenticated','1')}catch(e){}document.body.classList.add('authenticated');document.getElementById('loginScreen').style.display='none';}else{document.getElementById('loginError').textContent='Incorrect username or password.'}}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginScreen').style.display!=='none')loginApp()});
 
 
@@ -2820,7 +2820,7 @@ width:100%!important;
       var error=document.getElementById('loginError');
       if(!user||!pass||!error){alert('Login screen load nahi hui. App refresh karein.');return;}
       if(user.value.trim()==='umair' && pass.value==='hamzaa'){
-        try{localStorage.setItem('ahtAuthenticated','1');}catch(storageError){}
+        try{sessionStorage.setItem('ahtAuthenticated','1');}catch(storageError){}
         document.body.classList.add('authenticated');
         var screen=document.getElementById('loginScreen');
         if(screen)screen.style.display='none';
@@ -2869,7 +2869,7 @@ width:100%!important;
 /* Keep the successful login across normal refreshes on this device. */
 (function(){
   var ok=false;
-  try{ok=localStorage.getItem('ahtAuthenticated')==='1'}catch(e){}
+  try{ok=sessionStorage.getItem('ahtAuthenticated')==='1'}catch(e){}
   var login=document.getElementById('loginScreen');
   if(ok){
     document.body.classList.add('authenticated');
