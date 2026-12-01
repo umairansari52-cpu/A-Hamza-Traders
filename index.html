@@ -626,47 +626,6 @@ grid-template-columns:repeat(2,minmax(0,1fr))!important;
 #ahtPrintPreview .aht-print-paper th,#ahtPrintPreview .aht-print-paper td{overflow-wrap:anywhere!important;word-break:break-word!important;white-space:normal!important;padding:5px!important;font-size:11px!important}
 @media(max-width:600px){#ahtPrintPreview{padding:5px!important}#ahtPrintPreview .aht-print-paper{padding:10px!important}#ahtPrintPreview .aht-print-paper th,#ahtPrintPreview .aht-print-paper td{font-size:9px!important;padding:3px!important}}
 
-/* Easy-use mobile refresh: presentation only; app logic and stored data unchanged */
-:root{--bg:#f4f7fb;--line:#d9e3ed;--blue:#176b9b;--navy:#123b5d}
-body{background:#f4f7fb;color:#172b3b;font-size:15px}
-main{padding:12px 10px 28px;max-width:1180px}
-nav#nav{position:sticky!important;top:0!important;z-index:20!important;background:#fff!important;border-bottom:1px solid #d9e3ed!important;box-shadow:0 3px 12px #123b5d12!important;padding:10px!important;gap:10px!important}
-nav#nav>div{gap:9px!important}
-nav#nav>div:first-child{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
-nav#nav>div:nth-of-type(2){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
-nav#nav button,nav#nav>div>button{min-height:56px!important;height:auto!important;padding:10px 7px!important;border-radius:12px!important;font-size:13px!important;line-height:1.25!important;white-space:normal!important;box-shadow:0 2px 7px #123b5d16!important}
-nav#nav>div:first-child>button:nth-child(1){background:#176b9b!important}
-nav#nav>div:first-child>button:nth-child(2){background:#168451!important}
-nav#nav>div:first-child>button:nth-child(3){background:#7138c8!important}
-nav#nav>div:first-child>button:nth-child(4){background:#087f9b!important}
-nav#nav>div:first-child>button:nth-child(5){background:#e68a00!important}
-nav#nav details{min-width:0}
-nav#nav details>summary{min-height:56px!important;height:auto!important;display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;cursor:pointer}
-nav#nav details>div{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;padding:9px!important;background:#edf4fb!important;border-radius:0 0 12px 12px!important}
-nav#nav details button{background:#fff!important;color:#164c72!important;border:1px solid #d5e3ef!important;min-height:46px!important;height:auto!important;font-size:12px!important}
-.card{border-radius:14px;padding:15px;margin-bottom:13px;box-shadow:0 2px 8px #123b5d0c}
-h2{font-size:19px;line-height:1.3;color:#173b56}
-h3{font-size:16px;line-height:1.3}
-label{font-size:13px;color:#40566a;margin-bottom:6px}
-input,select,textarea{min-height:44px;padding:11px 12px;border-radius:9px;border-color:#cbd8e4;font-size:15px}
-input:focus,select:focus,textarea:focus{outline:2px solid #8bc5ed;outline-offset:1px;border-color:#176b9b}
-button.primary,button.secondary,.actions button{min-height:44px;border-radius:9px;padding:11px 14px;font-size:14px}
-.actions{gap:9px}
-.tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:9px}
-table{font-size:13px}
-th{position:sticky;top:0;background:#edf3f8}
-.notice{line-height:1.5}
-@media(max-width:520px){
- main{padding:9px 8px 24px}
- .grid{gap:8px}
- #dashboard .grid .card{min-height:94px;padding:12px}
- .metric{font-size:19px}
- .itemrow{gap:8px}
- .itemrow input,.itemrow select{min-height:44px}
- .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- .actions button{width:100%;min-width:0}
-}
-
 </style></head>
 <script>
 if ('serviceWorker' in navigator) {
