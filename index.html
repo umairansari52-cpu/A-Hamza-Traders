@@ -2877,6 +2877,11 @@ width:100%!important;
   #ahtPrintPreview .aht-print-toolbar{flex-wrap:wrap!important;padding:7px!important}
   #ahtPrintPreview .aht-print-toolbar div{flex-wrap:wrap!important}
 }
+
+/* Compact show/hide controls for long lists and report tables */
+.aht-compact-toggle{display:block;width:100%;margin:8px 0;padding:11px 14px;border:0;border-radius:9px;background:#e8f1fb;color:#123f70;font-weight:800;text-align:left;cursor:pointer}
+.aht-compact-toggle:active{transform:scale(.99)}
+.aht-compact-hidden{display:none!important}
 </style>
 <script>
 /* Keep the successful login across normal refreshes on this device. */
@@ -2891,6 +2896,41 @@ width:100%!important;
     document.body.classList.remove('authenticated');
     if(login){login.style.setProperty('display','flex','important');}
   }
+})();
+</script>
+
+<script>
+(function(){
+  function ahtToggleCompactList(id,btn){
+    var el=document.getElementById(id);
+    if(!el)return;
+    var opening=el.classList.contains('aht-compact-hidden');
+    el.classList.toggle('aht-compact-hidden',!opening);
+    btn.textContent=(opening?'▾ Hide Details':'▸ Show Details');
+  }
+  function ahtInitCompactLists(){
+    var targets=Array.prototype.slice.call(document.querySelectorAll('.tablewrap, #crHistory, #bookerMasterList, #orderSupplierMasterList, #adjustmentHistory'));
+    targets.forEach(function(el){
+      if(el.dataset.ahtCompactReady==='1')return;
+      if(el.closest('.history-collapsed'))return;
+      if(!el.id)el.id='ahtCompactList'+Math.random().toString(36).slice(2,10);
+      el.dataset.ahtCompactReady='1';
+      el.classList.add('aht-compact-hidden');
+      var btn=document.createElement('button');
+      btn.type='button';
+      btn.className='aht-compact-toggle no-print';
+      btn.textContent='▸ Show Details';
+      btn.setAttribute('aria-expanded','false');
+      btn.addEventListener('click',function(){
+        ahtToggleCompactList(el.id,btn);
+        btn.setAttribute('aria-expanded',String(!el.classList.contains('aht-compact-hidden')));
+      });
+      el.parentNode.insertBefore(btn,el);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ahtInitCompactLists);
+  else ahtInitCompactLists();
+  window.ahtInitCompactLists=ahtInitCompactLists;
 })();
 </script>
 </body>
