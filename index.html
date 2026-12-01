@@ -904,7 +904,7 @@ startProductAutocomplete();
 <button class="secondary" onclick="resetSampleSale()">New Sample Sales</button>
 </div>
 </div>
-<div class="actions no-print"><button type="button" class="secondary" onclick="toggleHistoryCard('sampleSalesHistoryCard',this)">📋 Show Sample Sales History</button></div>
+<div class="actions no-print" id="sampleSalesHistoryToggle" style="display:none"><button type="button" class="secondary" onclick="toggleHistoryCard('sampleSalesHistoryCard',this)">📋 Show Sample Sales History</button></div>
 
 <div class="card" id="samplePurchaseForm" style="display:none">
 <h3>Sample Purchase</h3>
@@ -1784,6 +1784,7 @@ let editingSampleSaleNo=null,editingSamplePurchaseNo=null;
 function showSampleMode(mode){
  document.getElementById('sampleSaleForm').style.display=mode==='sale'?'block':'none';
  document.getElementById('samplePurchaseForm').style.display=mode==='purchase'?'block':'none';
+ document.getElementById('sampleSalesHistoryToggle').style.display=mode==='sale'?'flex':'none';
  document.getElementById('sampleSalesHistoryCard').style.display=mode==='sale'?'block':'none';
  document.getElementById('samplePurchaseHistoryCard').style.display=mode==='purchase'?'block':'none';
  if(mode==='sale'&&!document.getElementById('smsNo').value)resetSampleSale();
