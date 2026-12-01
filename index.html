@@ -2905,6 +2905,21 @@ width:100%!important;
   #nav > div:nth-child(2){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important}
   #nav > div:nth-child(2) > button{font-size:10px!important;padding-left:1px!important;padding-right:1px!important}
 }
+/* Reports menu button: match other top buttons and keep icon + label visible. */
+#nav > div:first-child > details > summary{
+  box-sizing:border-box!important;
+  height:48px!important;
+  min-height:48px!important;
+  padding:3px 1px!important;
+  font-size:10px!important;
+  line-height:1.2!important;
+  text-align:center!important;
+  white-space:normal!important;
+}
+#nav > div:first-child > details > summary .nav-icon{
+  display:inline-block!important;
+  line-height:1!important;
+}
 </style>
 <script>
 /* Keep the successful login across normal refreshes on this device. */
