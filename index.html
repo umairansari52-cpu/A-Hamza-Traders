@@ -849,7 +849,7 @@ startProductAutocomplete();
 <h2>Purchase Entry</h2><div class="grid">
   
 <div><label>Purchase No.</label><input id="pNo" readonly></div><div><label>Date</label><input id="pDate" type="date"></div>
-<div><label>Supplier name</label><input id="pSupplier" placeholder="Supplier name"></div><div><label>Supplier invoice no.</label><input id="pSupplierNo" placeholder="Optional"></div>
+<div><label>Supplier name</label><input id="pSupplier" list="supplierList" placeholder="Search or select supplier" autocomplete="off"></div><div><label>Supplier invoice no.</label><input id="pSupplierNo" placeholder="Optional"></div>
 </div><h3 style="margin-top:16px">Purchased Items</h3><div id="purchaseRows"></div>
 <div class="actions no-print"><button class="secondary" onclick="addRow('purchaseRows','purchase')">+ Add Item</button></div>
 <div class="grid" style="margin-top:12px"><input id="pDiscount" type="hidden" value="0"><div><label>Paid Amount (Rs)</label><input id="pPaid" type="number" min="0" value="0" oninput="calcInvoice('purchase')"></div></div>
@@ -901,7 +901,7 @@ startProductAutocomplete();
 <div class="grid">
 <div><label>Sample Purchase No.</label><input id="smpNo" readonly></div>
 <div><label>Date</label><input id="smpDate" type="date"></div>
-<div><label>Supplier (optional)</label><input id="smpSupplier" placeholder="Supplier name"></div>
+<div><label>Supplier (optional)</label><input id="smpSupplier" list="supplierList" placeholder="Search or select supplier" autocomplete="off"></div>
 </div>
 
 <h3>Purchase Items</h3>
