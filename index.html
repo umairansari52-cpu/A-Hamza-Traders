@@ -2935,3 +2935,24 @@ width:100%!important;
 </script>
 </body>
 </html>
+
+
+/* User-requested compact Reports bar and four shortcut buttons in one row */
+#nav>div:first-child>details>summary{
+  width:42%!important;min-width:120px!important;margin:0 auto!important;
+  padding:6px 5px!important;min-height:32px!important;font-size:11px!important;
+}
+#nav>div:nth-of-type(2){
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:4px!important;width:100%!important;
+}
+#nav>div:nth-of-type(2)>button{
+  min-width:0!important;width:100%!important;height:48px!important;min-height:48px!important;
+  padding:3px 1px!important;font-size:9px!important;line-height:1.1!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+}
+@media(max-width:520px){
+  #nav>div:nth-of-type(2){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important}
+  #nav>div:nth-of-type(2)>button{font-size:8px!important;height:46px!important;min-height:46px!important;padding:2px 1px!important}
+  #nav>div:first-child>details>summary{width:40%!important;min-width:110px!important}
+}
