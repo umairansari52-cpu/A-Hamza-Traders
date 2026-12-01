@@ -626,6 +626,12 @@ grid-template-columns:repeat(2,minmax(0,1fr))!important;
 #ahtPrintPreview .aht-print-paper th,#ahtPrintPreview .aht-print-paper td{overflow-wrap:anywhere!important;word-break:break-word!important;white-space:normal!important;padding:5px!important;font-size:11px!important}
 @media(max-width:600px){#ahtPrintPreview{padding:5px!important}#ahtPrintPreview .aht-print-paper{padding:10px!important}#ahtPrintPreview .aht-print-paper th,#ahtPrintPreview .aht-print-paper td{font-size:9px!important;padding:3px!important}}
 
+
+/* Quick jump buttons for invoice histories */
+.history-shortcut{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.history-shortcut h2,.history-shortcut h3{margin:0}
+.history-shortcut button{min-height:42px;white-space:normal}
+
 </style></head>
 <script>
 if ('serviceWorker' in navigator) {
@@ -745,7 +751,7 @@ startProductAutocomplete();
 <p class="dashboard-thanks">Thank you for using A.Hamza Traders | M.Umair</p></section>
 <section id="sales" class="tab">
 <div class="card">
-<h2>Sales Invoice</h2>
+<div class="history-shortcut"><h2>Sales Invoice</h2><button type="button" class="secondary" onclick="openHistoryCard(\'salesHistoryCard\')">📋 Sales History</button></div>
 <div class="grid">
 <div><label>Invoice No.</label><input id="sNo" readonly></div>
 <div><label>Date</label><input id="sDate" type="date"></div>
@@ -762,7 +768,7 @@ startProductAutocomplete();
 <div class="total"><span id="sDiscAmt" hidden>0.00</span><strong>Net Amount: Rs <span id="sGrand">0.00</span></strong><br>Customer Balance: Rs <span id="sDue">0.00</span></div>
 <div class="actions no-print"><button class="primary" onclick="saveSale()">Save Invoice</button><button class="secondary" onclick="printInvoice()">Preview / Save Invoice PDF</button><button class="secondary" onclick="newSale()">New Invoice</button></div>
 </div>
-<div class="card">
+<div class="card" id="salesHistoryCard">
 <h3>Sales History</h3>
 <div class="grid">
 <div><label>Date From</label><input id="shFrom" type="date" onchange="renderLists()"></div>
@@ -847,7 +853,7 @@ startProductAutocomplete();
 </section>
 
 <section id="purchase" class="tab"><div class="card">
-<h2>Purchase Entry</h2><div class="grid">
+<div class="history-shortcut"><h2>Purchase Entry</h2><button type="button" class="secondary" onclick="openHistoryCard(\'purchaseHistoryCard\')">📋 Purchase History</button></div><div class="grid">
   
 <div><label>Purchase No.</label><input id="pNo" readonly></div><div><label>Date</label><input id="pDate" type="date"></div>
 <div><label>Supplier name</label><input id="pSupplier" list="supplierList" placeholder="Search or select supplier" autocomplete="off"></div><div><label>Supplier invoice no.</label><input id="pSupplierNo" placeholder="Optional"></div>
@@ -857,7 +863,7 @@ startProductAutocomplete();
 <div class="total"><span id="pDiscAmt" hidden>0.00</span><strong>Net Amount: Rs <span id="pGrand">0.00</span></strong><br>Supplier Balance: Rs <span id="pDue">0.00</span></div>
 <div class="actions no-print"><button class="primary" onclick="savePurchase()">Save Purchase</button><button class="secondary" onclick="printPurchase()">Preview / Save Purchase PDF</button><button class="secondary" onclick="newPurchase()">New Purchase</button></div>
 </div>
-<div class="card">
+<div class="card" id="purchaseHistoryCard">
 <h3>Purchase History</h3>
 <div class="grid">
 <div><label>Date From</label><input id="phFrom" type="date" onchange="renderLists()"></div>
@@ -877,7 +883,7 @@ startProductAutocomplete();
 <section id="sample" class="tab">
 <div class="card"><h2>Sample</h2><div class="actions"><button class="primary" onclick="showSampleMode('sale')">Sample Sales Invoice</button><button class="secondary" onclick="showSampleMode('purchase')">Sample Purchase</button></div></div>
 <div class="card" id="sampleSaleForm" style="display:none">
-<h3>Sample Sales Invoice</h3>
+<div class="history-shortcut"><h3>Sample Sales Invoice</h3><button type="button" class="secondary" onclick="openHistoryCard(\'sampleSalesHistoryCard\')">📋 Sample Sales History</button></div>
 <div class="grid">
 <div><label>Sample Sales No.</label><input id="smsNo" readonly></div>
 <div><label>Date</label><input id="smsDate" type="date"></div>
@@ -898,7 +904,7 @@ startProductAutocomplete();
 </div>
 
 <div class="card" id="samplePurchaseForm" style="display:none">
-<h3>Sample Purchase</h3>
+<div class="history-shortcut"><h3>Sample Purchase</h3><button type="button" class="secondary" onclick="openHistoryCard(\'samplePurchaseHistoryCard\')">📋 Sample Purchase History</button></div>
 <div class="grid">
 <div><label>Sample Purchase No.</label><input id="smpNo" readonly></div>
 <div><label>Date</label><input id="smpDate" type="date"></div>
@@ -1944,6 +1950,7 @@ function renderSampleHistoryNew(){
  if(a)a.innerHTML=ss.map(x=>`<tr><td>${esc(x.customer||'Cash Customer')}</td><td>${esc(x.no||'')}</td><td>${money(x.total||0)}</td><td><button onclick="printSampleSaleRecord('${esc(x.no)}')">Print Preview</button> <button onclick="editSampleSale('${esc(x.no)}')">Edit Invoice</button> <button class="danger" onclick="deleteSampleSale('${esc(x.no)}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="4">No sample sales</td></tr>';
  if(b)b.innerHTML=sp.map(x=>`<tr><td>${esc(x.supplier||'Sample Supplier')}</td><td>${esc(x.no||'')}</td><td>${money(x.total||0)}</td><td><button onclick="printSamplePurchaseRecord('${esc(x.no)}')">Print Preview</button> <button onclick="editSamplePurchase('${esc(x.no)}')">Edit Invoice</button> <button class="danger" onclick="deleteSamplePurchase('${esc(x.no)}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="4">No sample purchases</td></tr>';
 }
+function openHistoryCard(id){const el=document.getElementById(id);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'start'});}
 function printHistory(id,title){if(title==='Purchase History'||title==='Sales History')renderLists();else renderSampleHistoryNew();let el=document.getElementById(id);if(!el)return;let table=el.closest('table').cloneNode(true);table.querySelectorAll('button').forEach(b=>b.remove());let range='';if(title==='Purchase History')range=`Date From: ${document.getElementById('phFrom')?.value||'All'} &nbsp; Date To: ${document.getElementById('phTo')?.value||'All'}`;else if(title==='Sales History')range=`Date From: ${document.getElementById('shFrom')?.value||'All'} &nbsp; Date To: ${document.getElementById('shTo')?.value||'All'}`;else if(title==='Sample Sales History')range=`Date From: ${document.getElementById('sshFrom')?.value||'All'} &nbsp; Date To: ${document.getElementById('sshTo')?.value||'All'}`;else if(title==='Sample Purchase History')range=`Date From: ${document.getElementById('sphFrom')?.value||'All'} &nbsp; Date To: ${document.getElementById('sphTo')?.value||'All'}`;showPrintPreview(title,`<p>${range}</p>${table.outerHTML}`)}
 function printSampleSaleRecord(no){
  let x=db.sales.find(v=>v.no==no&&v.kind==='sampleSale');if(!x)return;
