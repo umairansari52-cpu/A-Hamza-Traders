@@ -3286,5 +3286,46 @@ width:100%!important;
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
 </script>
+<script>
+/* AHT_PRODUCT_CODE_DISPLAY_FIX_V1 */
+(function(){
+ function padCode(n){return String(n).padStart(4,'0');}
+ function ensureProductCodes(){
+  if(!window.db||!Array.isArray(db.products))return;
+  ['normal','sample'].forEach(function(type){
+   var list=db.products.filter(function(p){return (p.purchaseType||'normal')===type;});
+   var next=Math.max(0,...list.map(function(p){return parseInt(p.code,10)||0;}));
+   list.forEach(function(p){if(!p.code){next++;p.code=padCode(next);}});
+  });
+  try{if(typeof save==='function')save();}catch(e){}
+ }
+ function showCodes(){
+  var section=document.getElementById('products'),table=section&&section.querySelector('.tablewrap table');
+  if(!table)return;
+  var head=table.querySelector('thead tr'),body=document.getElementById('productRows');
+  if(!head||!body)return;
+  if(!head.querySelector('[data-aht-code-head]')){var th=document.createElement('th');th.textContent='Product Code';th.setAttribute('data-aht-code-head','1');head.insertBefore(th,head.firstChild);}
+  if(!head.querySelector('[data-aht-type-head]')){var th2=document.createElement('th');th2.textContent='Type';th2.setAttribute('data-aht-type-head','1');head.insertBefore(th2,head.children[1]||null);}
+  Array.from(body.rows).forEach(function(row){
+   var nameCell=row.cells[0];if(!nameCell)return;
+   var p=db.products.find(function(x){return String(x.name||'')===nameCell.textContent.trim();});if(!p)return;
+   if(!row.querySelector('[data-aht-code-cell]')){var td=document.createElement('td');td.textContent=p.code||'';td.setAttribute('data-aht-code-cell','1');row.insertBefore(td,row.firstChild);}
+   if(!row.querySelector('[data-aht-type-cell]')){var td2=document.createElement('td');td2.textContent=(p.purchaseType||'normal')==='sample'?'Sample':'Normal';td2.setAttribute('data-aht-type-cell','1');row.insertBefore(td2,row.cells[1]||null);}
+  });
+ }
+ function init(){
+  ensureProductCodes();
+  if(typeof window.renderProducts==='function'){
+   var old=window.renderProducts;
+   if(!old.__ahtCodeWrapped){var wrapped=function(){old.apply(this,arguments);ensureProductCodes();showCodes();};wrapped.__ahtCodeWrapped=true;window.renderProducts=wrapped;}
+  }
+  showCodes();
+  var input=document.getElementById('prName'),code=document.getElementById('prCode');
+  if(input&&code&&!input.dataset.ahtCodeInput){input.dataset.ahtCodeInput='1';input.addEventListener('input',function(){var p=db.products.find(function(x){return String(x.name||'').toLowerCase()===input.value.trim().toLowerCase()||String(x.code||'')===input.value.trim();});code.value=p?(p.code||''):'';});}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
 </body>
 </html>
