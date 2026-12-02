@@ -1555,6 +1555,23 @@ function printAllSupplierLedger(){
  setTimeout(install,500);setTimeout(install,1500);
 })();
 </script>
+<script>
+/* AHT_INVOICE_PRODUCT_CODE_SUGGESTIONS_V1 */
+(function(){
+ function normalProducts(){return (db.products||[]).filter(function(p){return (p.purchaseType||'normal')==='normal';});}
+ window.productInputChanged=function(input){
+  if(!input||input.dataset.productAuto!=='1')return;
+  var box=input.parentElement.querySelector('.product-suggestions');if(!box)return;
+  var q=String(input.value||'').trim().toLowerCase();
+  var all=normalProducts();
+  var matches=q?all.filter(function(p){return String(p.code||'').toLowerCase().indexOf(q)>=0||String(p.name||'').toLowerCase().indexOf(q)>=0;}):all;
+  box.innerHTML=matches.slice(0,40).map(function(p){
+   return '<button type="button" class="product-suggestion" data-product-name="'+esc(p.name)+'">'+esc(p.code||'')+' - '+esc(p.name)+'</button>';
+  }).join('')||'<div class="product-suggestion" style="color:#7b8792">کوئی پروڈکٹ نہیں ملی</div>';
+  box.classList.toggle('show',matches.length>0);
+ };
+})();
+</script>
 </body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},500);
 }
 function getSupplierLedgerTransactions(name){
