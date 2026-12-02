@@ -1530,50 +1530,7 @@ function printAllSupplierLedger(){
  const rows=data.map(x=>{tp+=x.purchases;td+=x.paid;tb+=x.balance;return '<tr><td>'+esc(x.name)+'</td><td>'+money(x.purchases)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.balance)+'</td></tr>'}).join('');
  const from=document.getElementById('supplierLedgerFrom').value||'All',to=document.getElementById('supplierLedgerTo').value||'All';
  const w=window.open('','_blank');if(!w){alert('Browser popup allow karein');return}
- w.document.write('<html><head><title>All Suppliers Ledger</title><style>body{font-family:Arial;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:9px}th{background:#e8f1fb}</style></head><body><h2>A.Hamza Traders - All Suppliers Ledger</h2><p>Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p><table><thead><tr><th>Supplier</th><th>Total Purchase</th><th>Total Paid</th><th>Remaining Balance</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+money(tp)+'</th><th>'+money(td)+'</th><th>'+money(tb)+'</th></tr></tfoot></table><script>
-/* AHT_DUMMY_INVOICE_BUTTON_REPAIR_V1 */
-(function(){
- function install(){
-  var reports=document.getElementById('reports');
-  if(!reports)return;
-  var existing=document.getElementById('diOpen');
-  if(existing)return;
-  var launch=document.createElement('div');
-  launch.className='card';
-  launch.id='dummyInvoiceLaunchRepair';
-  launch.innerHTML='<h3>Dummy Invoice</h3><p class="muted">Customer اور Products منتخب کرکے Dummy Invoice بنائیں۔</p><button type="button" class="primary" style="min-height:48px" id="diOpenRepair">＋ Dummy Invoice بنائیں</button>';
-  reports.insertBefore(launch,reports.firstChild);
-  document.getElementById('diOpenRepair').addEventListener('click',function(){
-   var form=document.getElementById('dummyInvoiceCard');
-   if(form){form.style.display='block';form.scrollIntoView({behavior:'smooth',block:'start'});return;}
-   alert('Dummy Invoice فارم لوڈ نہیں ہوا۔ صفحہ دوبارہ کھولیں۔');
-  });
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);
- else install();
- window.addEventListener('load',install);
- setTimeout(install,500);setTimeout(install,1500);
-})();
-<\/script>
-<script>
-/* AHT_INVOICE_PRODUCT_CODE_SUGGESTIONS_V1 */
-(function(){
- function normalProducts(){return (db.products||[]).filter(function(p){return (p.purchaseType||'normal')==='normal';});}
- window.productInputChanged=function(input){
-  if(!input||input.dataset.productAuto!=='1')return;
-  var box=input.parentElement.querySelector('.product-suggestions');if(!box)return;
-  var q=String(input.value||'').trim().toLowerCase();
-  var all=normalProducts();
-  var matches=q?all.filter(function(p){return String(p.code||'').toLowerCase().indexOf(q)>=0||String(p.name||'').toLowerCase().indexOf(q)>=0;}):all;
-  box.innerHTML=matches.slice(0,40).map(function(p){
-   return '<button type="button" class="product-suggestion" data-product-name="'+esc(p.name)+'">'+esc(p.code||'')+' - '+esc(p.name)+'</button>';
-  }).join('')||'<div class="product-suggestion" style="color:#7b8792">کوئی پروڈکٹ نہیں ملی</div>';
-  box.classList.toggle('show',matches.length>0);
- };
-})();
-</script>
-
-</body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},500);
+ w.document.write('<html><head><title>All Suppliers Ledger</title><style>body{font-family:Arial;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:9px}th{background:#e8f1fb}</style></head><body><h2>A.Hamza Traders - All Suppliers Ledger</h2><p>Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p><table><thead><tr><th>Supplier</th><th>Total Purchase</th><th>Total Paid</th><th>Remaining Balance</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+money(tp)+'</th><th>'+money(td)+'</th><th>'+money(tb)+'</th></tr></tfoot></table></body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},500);
 }
 function getSupplierLedgerTransactions(name){
  const from=document.getElementById('supplierLedgerFrom')?.value||'',to=document.getElementById('supplierLedgerTo')?.value||'',key=supplierKey(name);
@@ -3329,46 +3286,5 @@ width:100%!important;
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
 </script>
-<script>
-/* AHT_PRODUCT_CODE_DISPLAY_FIX_V1 */
-(function(){
- function padCode(n){return String(n).padStart(4,'0');}
- function ensureProductCodes(){
-  if(!window.db||!Array.isArray(db.products))return;
-  ['normal','sample'].forEach(function(type){
-   var list=db.products.filter(function(p){return (p.purchaseType||'normal')===type;});
-   var next=Math.max(0,...list.map(function(p){return parseInt(p.code,10)||0;}));
-   list.forEach(function(p){if(!p.code){next++;p.code=padCode(next);}});
-  });
-  try{if(typeof save==='function')save();}catch(e){}
- }
- function showCodes(){
-  var section=document.getElementById('products'),table=section&&section.querySelector('.tablewrap table');
-  if(!table)return;
-  var head=table.querySelector('thead tr'),body=document.getElementById('productRows');
-  if(!head||!body)return;
-  if(!head.querySelector('[data-aht-code-head]')){var th=document.createElement('th');th.textContent='Product Code';th.setAttribute('data-aht-code-head','1');head.insertBefore(th,head.firstChild);}
-  if(!head.querySelector('[data-aht-type-head]')){var th2=document.createElement('th');th2.textContent='Type';th2.setAttribute('data-aht-type-head','1');head.insertBefore(th2,head.children[1]||null);}
-  Array.from(body.rows).forEach(function(row){
-   var nameCell=row.cells[0];if(!nameCell)return;
-   var p=db.products.find(function(x){return String(x.name||'')===nameCell.textContent.trim();});if(!p)return;
-   if(!row.querySelector('[data-aht-code-cell]')){var td=document.createElement('td');td.textContent=p.code||'';td.setAttribute('data-aht-code-cell','1');row.insertBefore(td,row.firstChild);}
-   if(!row.querySelector('[data-aht-type-cell]')){var td2=document.createElement('td');td2.textContent=(p.purchaseType||'normal')==='sample'?'Sample':'Normal';td2.setAttribute('data-aht-type-cell','1');row.insertBefore(td2,row.cells[1]||null);}
-  });
- }
- function init(){
-  ensureProductCodes();
-  if(typeof window.renderProducts==='function'){
-   var old=window.renderProducts;
-   if(!old.__ahtCodeWrapped){var wrapped=function(){old.apply(this,arguments);ensureProductCodes();showCodes();};wrapped.__ahtCodeWrapped=true;window.renderProducts=wrapped;}
-  }
-  showCodes();
-  var input=document.getElementById('prName'),code=document.getElementById('prCode');
-  if(input&&code&&!input.dataset.ahtCodeInput){input.dataset.ahtCodeInput='1';input.addEventListener('input',function(){var p=db.products.find(function(x){return String(x.name||'').toLowerCase()===input.value.trim().toLowerCase()||String(x.code||'')===input.value.trim();});code.value=p?(p.code||''):'';});}
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-})();
-</script>
-
 </body>
 </html>
