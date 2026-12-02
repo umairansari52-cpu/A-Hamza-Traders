@@ -1538,15 +1538,17 @@ function printAllSupplierLedger(){
 (function(){
  function isSP(name){return String(name||'').trim().toUpperCase().startsWith('SP');}
  function assignProductCodes(){
-  if(!window.db||!Array.isArray(db.products))return;
+  if(typeof db==='undefined'||!Array.isArray(db.products))return;
+  let changed=false;
   let used=new Set(db.products.map(p=>String(p.code||p.productCode||'')).filter(Boolean));
   let next=1;
   db.products.forEach(p=>{
    if(p.code||p.productCode)return;
    let code;
    do{code=String(next++).padStart(4,'0')}while(used.has(code));
-   p.code=code;used.add(code);
+   p.code=code;used.add(code);changed=true;
   });
+  if(changed&&typeof save==='function')save();
  }
  function checkRows(selector,expectSample,label){
   const bad=[...document.querySelectorAll(selector)].filter(el=>el.value.trim()).filter(el=>isSP(el.value)!==expectSample);
