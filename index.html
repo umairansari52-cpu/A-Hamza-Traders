@@ -3286,5 +3286,56 @@ width:100%!important;
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
 </script>
+<script>
+
+/* AHT_REPORT_CODES_V1 */
+(function(){
+ const reportSections=['reports','detailReports','salesPurchaseReports','productDetails','productsLedger','businessReports','orderBookingReports'];
+ const norm=v=>String(v||'').trim().toLowerCase();
+ function lookup(list,name){const q=norm(name);if(!q)return '';const x=(list||[]).find(v=>norm(v.name)===q);return x?String(x.code||x.customerCode||x.supplierCode||''):'';}
+ function addCodes(){
+  reportSections.forEach(id=>{
+   const section=document.getElementById(id);if(!section)return;
+   section.querySelectorAll('table').forEach(table=>{
+    const head=table.tHead&&table.tHead.rows[0];if(!head)return;
+    const cols=[...head.cells];const targets=[];
+    cols.forEach((th,i)=>{
+     if(th.dataset.ahtCodeColumn==='1')return;
+     const h=norm(th.textContent);
+     let type='';
+     if(/^(product|item)$/.test(h))type='product';
+     else if(/^customer$/.test(h))type='customer';
+     else if(/^supplier$/.test(h))type='supplier';
+     else if(/customer\s*\/\s*supplier|customer\s*\/\s*party/.test(h))type='party';
+     if(type)targets.push({i,type});
+    });
+    targets.sort((a,b)=>b.i-a.i).forEach(t=>{
+     const th=document.createElement('th');
+     th.textContent=t.type==='product'?'Product Code':t.type==='customer'?'Customer Code':t.type==='supplier'?'Supplier Code':'Party Code';
+     th.dataset.ahtCodeColumn='1';th.dataset.ahtCodeType=t.type;
+     head.insertBefore(th,head.cells[t.i+1]||null);
+     [...table.tBodies].forEach(tb=>[...tb.rows].forEach(row=>{
+      const cell=row.cells[t.i];if(!cell)return;
+      const raw=cell.textContent.trim();
+      let code='';
+      if(t.type==='product')code=lookup(db.products,raw);
+      else if(t.type==='customer')code=lookup(db.customers,raw);
+      else if(t.type==='supplier')code=lookup(db.suppliers,raw);
+      else code=lookup(db.customers,raw)||lookup(db.suppliers,raw);
+      const td=document.createElement('td');td.textContent=code||'—';
+      row.insertBefore(td,row.cells[t.i+1]||null);
+     }));
+     [...table.tFoot?.rows||[]].forEach(row=>{const td=document.createElement('td');td.textContent='';row.insertBefore(td,row.cells[t.i+1]||null);});
+    });
+   });
+  });
+ }
+ let queued=false;
+ const schedule=()=>{if(queued)return;queued=true;setTimeout(()=>{queued=false;try{addCodes()}catch(e){console.warn('Report code columns:',e)}},80)};
+ const start=()=>{addCodes();const obs=new MutationObserver(schedule);reportSections.forEach(id=>{const el=document.getElementById(id);if(el)obs.observe(el,{childList:true,subtree:true})});};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+
+</script>
 </body>
 </html>
