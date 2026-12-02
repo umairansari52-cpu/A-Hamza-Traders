@@ -1530,7 +1530,227 @@ function printAllSupplierLedger(){
  const rows=data.map(x=>{tp+=x.purchases;td+=x.paid;tb+=x.balance;return '<tr><td>'+esc(x.name)+'</td><td>'+money(x.purchases)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.balance)+'</td></tr>'}).join('');
  const from=document.getElementById('supplierLedgerFrom').value||'All',to=document.getElementById('supplierLedgerTo').value||'All';
  const w=window.open('','_blank');if(!w){alert('Browser popup allow karein');return}
- w.document.write('<html><head><title>All Suppliers Ledger</title><style>body{font-family:Arial;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:9px}th{background:#e8f1fb}</style></head><body><h2>A.Hamza Traders - All Suppliers Ledger</h2><p>Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p><table><thead><tr><th>Supplier</th><th>Total Purchase</th><th>Total Paid</th><th>Remaining Balance</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+money(tp)+'</th><th>'+money(td)+'</th><th>'+money(tb)+'</th></tr></tfoot></table></body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},500);
+ w.document.write('<html><head><title>All Suppliers Ledger</title><style>body{font-family:Arial;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:9px}th{background:#e8f1fb}</style></head><body><h2>A.Hamza Traders - All Suppliers Ledger</h2><p>Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p><table><thead><tr><th>Supplier</th><th>Total Purchase</th><th>Total Paid</th><th>Remaining Balance</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+money(tp)+'</th><th>'+money(td)+'</th><th>'+money(tb)+'</th></tr></tfoot></table>
+<script>
+(function(){
+  function pad(n){return String(n).padStart(4,'0');}
+  function nextCode(arr){return pad(Math.max(0,...arr.map(function(x){return parseInt(x.code,10)||0;}))+1);}
+  function supplierName(x){return typeof x==='string'?x:(x&&x.name)||'';}
+  function codeMigrate(){
+    db.customers=db.customers||[]; db.suppliers=db.suppliers||[]; db.products=db.products||[];
+    db.purchases=db.purchases||[]; db.sales=db.sales||[];
+    db.customers.forEach(function(c,i){if(!c.code)c.code=pad(i+1);});
+    var names=[];
+    (db.suppliers||[]).forEach(function(x){if(supplierName(x))names.push(supplierName(x));});
+    (db.purchases||[]).forEach(function(x){if(x.supplier)names.push(x.supplier);});
+    (db.supplierPayments||[]).forEach(function(x){if(x.supplier)names.push(x.supplier);});
+    var unique=[]; names.forEach(function(n){n=String(n).trim().replace(/\s+/g,' ');if(n&&!unique.some(function(x){return x.toLowerCase()===n.toLowerCase();}))unique.push(n);});
+    db.suppliers=unique.map(function(n,i){var old=(db.suppliers||[]).find(function(x){return supplierName(x).toLowerCase()===n.toLowerCase();});var obj=old&&typeof old==='object'?old:{name:n};obj.name=n;if(!obj.code)obj.code=pad(i+1);return obj;});
+    db.products.forEach(function(p){
+      if(!p.purchaseType){
+        var matches=db.purchases.filter(function(inv){return (inv.items||[]).some(function(it){return String(it.name||'').toLowerCase()===String(p.name||'').toLowerCase();});});
+        if(matches.length){
+          matches.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
+          var k=String(matches[0].kind||'').toLowerCase();
+          p.purchaseType=(k==='samplepurchase'||k==='sample')?'sample':'normal';
+        }else p.purchaseType='normal';
+      }
+      if(!p.purchaseType)p.purchaseType='normal';
+    });
+    ['normal','sample'].forEach(function(t){
+      var n=0;db.products.filter(function(p){return p.purchaseType===t;}).forEach(function(p){if(!p.code)p.code=pad(++n);else n=Math.max(n,parseInt(p.code,10)||0);});
+    });
+    try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+  }
+  function findCustomer(v){
+    var s=String(v||'').trim(),m=s.match(/^(\d{4})\s*[-|:]\s*(.+)$/);
+    return db.customers.find(function(c){return String(c.name||'').toLowerCase()===s.toLowerCase();})||
+      (m&&db.customers.find(function(c){return String(c.code||'')===m[1];}))||
+      db.customers.find(function(c){return String(c.code||'')===s;})||null;
+  }
+  function findProduct(v,type){
+    var s=String(v||'').trim(),m=s.match(/^(\d{4})\s*[-|:]\s*(.+)$/);
+    return db.products.find(function(p){return (!type||p.purchaseType===type)&&String(p.name||'').toLowerCase()===s.toLowerCase();})||
+      (m&&db.products.find(function(p){return (!type||p.purchaseType===type)&&String(p.code||'')===m[1];}))||
+      db.products.find(function(p){return (!type||p.purchaseType===type)&&String(p.code||'')===s;})||null;
+  }
+  function findSupplier(v){
+    var s=String(v||'').trim(),m=s.match(/^(\d{4})\s*[-|:]\s*(.+)$/);
+    return db.suppliers.find(function(x){return supplierName(x).toLowerCase()===s.toLowerCase();})||
+      (m&&db.suppliers.find(function(x){return String(x.code||'')===m[1];}))||
+      db.suppliers.find(function(x){return String(x.code||'')===s;})||null;
+  }
+  function nameSupplier(v){var x=findSupplier(v);return x?supplierName(x):String(v||'').trim().replace(/\s+/g,' ');}
+  function makeDatalist(id,arr,field){
+    var el=document.getElementById(id);if(!el)return;
+    el.innerHTML=arr.map(function(x){return '<option value="'+esc(x.code+' - '+x[field])+'" label="'+esc(x[field])+'"></option>';}).join('');
+  }
+  var oldFill=fillDatalists;
+  fillDatalists=function(){
+    if(typeof renderBookingNameMasters==='function')renderBookingNameMasters();
+    makeDatalist('customerList',db.customers||[],'name');
+    makeDatalist('customerSearchList',db.customers||[],'name');
+    makeDatalist('productList',(db.products||[]).filter(function(p){return p.purchaseType!=='sample';}),'name');
+    makeDatalist('sampleProductList',(db.products||[]).filter(function(p){return p.purchaseType==='sample';}),'name');
+    makeDatalist('supplierList',db.suppliers||[],'name');
+    if(oldFill){try{oldFill();}catch(e){}}
+    makeDatalist('productList',(db.products||[]).filter(function(p){return p.purchaseType!=='sample';}),'name');
+    makeDatalist('sampleProductList',(db.products||[]).filter(function(p){return p.purchaseType==='sample';}),'name');
+    makeDatalist('customerList',db.customers||[],'name');
+    makeDatalist('customerSearchList',db.customers||[],'name');
+    makeDatalist('supplierList',db.suppliers||[],'name');
+  };
+  var oldEnsureCustomer=ensureCustomer;
+  ensureCustomer=function(value,phone){
+    var c=findCustomer(value);
+    if(c){if(phone)c.phone=phone;return c;}
+    var made=oldEnsureCustomer(String(value||'').trim(),phone||'');
+    if(made&&!made.code)made.code=nextCode(db.customers);
+    return made;
+  };
+  var oldEnsureProduct=ensureProduct;
+  ensureProduct=function(name,rate,type){
+    var p=findProduct(name,type==='sample'?'sample':'normal')||findProduct(name,null);
+    if(p&&type==='purchase'&&p.purchaseType==='sample')return null;
+    if(!p)p=oldEnsureProduct(name,rate,type);
+    if(p){p.purchaseType=p.purchaseType||'normal';if(!p.code)p.code=nextCode(db.products.filter(function(x){return x.purchaseType===p.purchaseType;}));}
+    return p;
+  };
+  var oldAddCustomer=addCustomer;
+  addCustomer=function(){
+    var el=document.getElementById('cName'),c=findCustomer(el.value);
+    if(c)el.value=c.name;
+    oldAddCustomer();
+    var codeBox=document.getElementById('cCode');
+    if(codeBox&&c)codeBox.value=c.code||'';
+  };
+  var oldAddProduct=addProduct;
+  addProduct=function(){
+    var input=document.getElementById('prName'),typeBox=document.getElementById('prType');
+    var type=typeBox?typeBox.value:'normal',p=findProduct(input.value,type),other=findProduct(input.value,null);
+    if(other&&other.purchaseType!==type){alert('Yeh product doosri category mein mojood hai. Normal aur Sample products alag rakhein.');return;}
+    if(p)input.value=p.name;
+    oldAddProduct();
+    p=findProduct(input.value,type)||db.products.find(function(x){return x.purchaseType===type&&x.name.toLowerCase()===String(input.value).toLowerCase();});
+    if(p){p.purchaseType=type;if(!p.code)p.code=nextCode(db.products.filter(function(x){return x.purchaseType===type;}));save();}
+  };
+  var oldRowCalc=rowCalc;
+  rowCalc=function(el,type){
+    if(el&&el.classList&&el.classList.contains('item-product')){
+      var p=findProduct(el.value,'normal');
+      if(p)el.value=p.name;
+    }
+    oldRowCalc(el,type);
+  };
+  var oldAddSamplePurchaseRow=addSamplePurchaseRow;
+  addSamplePurchaseRow=function(){
+    oldAddSamplePurchaseRow();
+    var input=document.querySelector('#smpItems .sample-row:last-child .sp-product');
+    if(input){input.setAttribute('list','sampleProductList');input.setAttribute('placeholder','Sample product code or name');}
+  };
+  var oldSaveSamplePurchase=saveSamplePurchaseNew;
+  saveSamplePurchaseNew=function(){
+    var bad=false;
+    document.querySelectorAll('#smpItems .sp-product').forEach(function(el){
+      var p=findProduct(el.value,'sample');
+      if(!p){bad=true;}else el.value=p.name;
+    });
+    if(bad){alert('Sample Purchase mein sirf Sample category ke products select karein.');return;}
+    var sup=document.getElementById('smpSupplier');if(sup)sup.value=nameSupplier(sup.value);
+    oldSaveSamplePurchase();
+    codeMigrate();fillDatalists();
+  };
+  var oldAddSampleSaleRow=addSampleSaleRow;
+  addSampleSaleRow=function(){
+    oldAddSampleSaleRow();
+    var input=document.querySelector('#smsItems .sample-row:last-child .ss-product');
+    if(input){input.setAttribute('list','sampleProductList');input.setAttribute('placeholder','Sample product code or name');}
+  };
+  var oldSampleSaleChanged=sampleSaleRowChanged;
+  sampleSaleRowChanged=function(el){var p=findProduct(el.value,'sample');if(p)el.value=p.name;oldSampleSaleChanged(el);};
+  var oldSaveSampleSale=saveSampleSale;
+  saveSampleSale=function(){
+    var bad=false;document.querySelectorAll('#smsItems .ss-product').forEach(function(el){var p=findProduct(el.value,'sample');if(!p)bad=true;else el.value=p.name;});
+    if(bad){alert('Sample Sales mein sirf Sample category ke products select karein.');return;}
+    oldSaveSampleSale();codeMigrate();fillDatalists();
+  };
+  var oldSavePurchase=savePurchase;
+  savePurchase=function(){
+    var bad=false;document.querySelectorAll('#purchaseRows .item-product').forEach(function(el){var p=findProduct(el.value,'normal');var any=findProduct(el.value,null);if(any&&any.purchaseType==='sample')bad=true;else if(p)el.value=p.name;});
+    if(bad){alert('Normal Purchase mein sirf Normal category ke products select karein.');return;}
+    var sup=document.getElementById('pSupplier');if(sup)sup.value=nameSupplier(sup.value);
+    oldSavePurchase();codeMigrate();fillDatalists();
+  };
+  var oldSupplierPayment=recordSupplierPayment;
+  recordSupplierPayment=function(){var el=document.getElementById('spName');if(el)el.value=nameSupplier(el.value);oldSupplierPayment();codeMigrate();fillDatalists();};
+  var oldSupplierOptions=renderSupplierOptions;
+  renderSupplierOptions=function(){
+    oldSupplierOptions();
+    var sel=document.getElementById('ledgerSupplier');
+    if(sel)Array.from(sel.options).forEach(function(o){if(!o.value)return;var x=findSupplier(o.value);if(x)o.textContent=x.code+' - '+supplierName(x);});
+    makeDatalist('supplierList',db.suppliers||[],'name');
+  };
+  var oldCustomerList=renderCustomerList;
+  renderCustomerList=function(){
+    var search=document.getElementById('customerSearch'),q=search?search.value.trim().toLowerCase():'';
+    var body=document.getElementById('customerRows');if(!body)return;
+    var rows=(db.customers||[]).filter(function(c){return !q||String(c.code||'').toLowerCase().indexOf(q)>=0||String(c.name||'').toLowerCase().indexOf(q)>=0||String(c.phone||'').toLowerCase().indexOf(q)>=0;});
+    var d=0,cr=0,b=0;
+    body.innerHTML=rows.map(function(c){
+      var debit=db.sales.filter(function(x){return x.customerId===c.id;}).reduce(function(a,x){return a+(+x.total||0);},0);
+      var credit=db.payments.filter(function(x){return x.customerId===c.id;}).reduce(function(a,x){return a+(+x.amount||0);},0);
+      var bal=debit-credit;d+=debit;cr+=credit;b+=bal;
+      return '<tr><td>'+esc(c.code||'')+'</td><td>'+esc(c.name)+'</td><td>'+esc(c.phone||'')+'</td><td>'+money(debit)+'</td><td>'+money(credit)+'</td><td>'+money(bal)+'</td><td></td></tr>';
+    }).join('')||'<tr><td colspan="7">No customers found</td></tr>';
+    var h=document.querySelector('#customers table thead tr');if(h&&h.children.length===6){var th=document.createElement('th');th.textContent='Code';h.insertBefore(th,h.firstChild);}
+    document.getElementById('customerDebitTotal').textContent=money(d);
+    document.getElementById('customerCreditTotal').textContent=money(cr);
+    document.getElementById('customerBalanceTotal').textContent=money(b);
+  };
+  var oldRenderProducts=renderProducts;
+  renderProducts=function(){
+    var typeBox=document.getElementById('prType'),queryBox=document.getElementById('prName');
+    var type=typeBox?typeBox.value:'normal',query=queryBox?queryBox.value:'';
+    if(queryBox){var p=findProduct(query,type);if(p)queryBox.value=p.name;}
+    oldRenderProducts();
+    if(queryBox)queryBox.value=query;
+    var table=document.querySelector('#products table');
+    if(table){
+      var head=table.querySelector('thead tr');
+      if(head&&head.children.length===5){var a=document.createElement('th');a.textContent='Code';head.insertBefore(a,head.firstChild);var t=document.createElement('th');t.textContent='Type';head.insertBefore(t,head.children[2]);}
+      var rows=table.querySelectorAll('tbody tr');
+      rows.forEach(function(row){var nameCell=row.children[0];if(!nameCell)return;var p=db.products.find(function(x){return x.name===nameCell.textContent;});if(!p)return;
+        var c=document.createElement('td');c.textContent=p.code||'';row.insertBefore(c,row.firstChild);
+        var ty=document.createElement('td');ty.textContent=p.purchaseType==='sample'?'Sample':'Normal';row.insertBefore(ty,row.children[2]);
+      });
+    }
+  };
+  function setupCodeFields(){
+    var cName=document.getElementById('cName');
+    if(cName&&!document.getElementById('cCode')){
+      var wrap=document.createElement('div');wrap.innerHTML='<label>Customer Code</label><input id="cCode" readonly placeholder="Auto Code">';cName.parentNode.parentNode.insertBefore(wrap,cName.parentNode);
+    }
+    var prName=document.getElementById('prName');
+    if(prName&&!document.getElementById('prType')){
+      var wrap2=document.createElement('div');wrap2.innerHTML='<label>Product Type</label><select id="prType"><option value="normal">Normal Purchase</option><option value="sample">Sample Purchase</option></select>';
+      prName.parentNode.parentNode.insertBefore(wrap2,prName.parentNode.nextSibling);
+      document.getElementById('prType').addEventListener('change',function(){fillDatalists();renderProducts();});
+    }
+    var sp=document.getElementById('sampleProductList');
+    if(!sp){sp=document.createElement('datalist');sp.id='sampleProductList';document.body.appendChild(sp);}
+    var cSearch=document.getElementById('customerSearch');if(cSearch)cSearch.setAttribute('placeholder','Search by customer code or name');
+    var pInput=document.getElementById('prName');if(pInput)pInput.setAttribute('placeholder','Search by product code or name');
+  }
+  codeMigrate();
+  setupCodeFields();
+  fillDatalists();
+  try{renderCustomerList();renderProducts();renderSupplierOptions();}catch(e){}
+  var cForm=document.getElementById('cName');if(cForm)cForm.addEventListener('input',function(){var c=findCustomer(cForm.value),box=document.getElementById('cCode');if(box)box.value=c?c.code:'';});
+  var pForm=document.getElementById('prName');if(pForm)pForm.addEventListener('input',function(){var type=document.getElementById('prType').value,p=findProduct(pForm.value,type);if(p)pForm.value=p.name;});
+})();
+</script>
+
+</body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},500);
 }
 function getSupplierLedgerTransactions(name){
  const from=document.getElementById('supplierLedgerFrom')?.value||'',to=document.getElementById('supplierLedgerTo')?.value||'',key=supplierKey(name);
