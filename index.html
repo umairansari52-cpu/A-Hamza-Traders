@@ -662,6 +662,14 @@ grid-template-columns:repeat(2,minmax(0,1fr))!important;
 #ahtPrintPreview.aht-profit-print .aht-profit-summary-only td{text-align:right;font-weight:700}
 #ahtPrintPreview.aht-profit-print .aht-profit-dates{text-align:center;margin:12px 0}
 
+
+/* Keep useful invoice and customer detail below Profit Summary totals */
+#ahtPrintPreview.aht-profit-print .aht-profit-detail-heading{margin:22px 0 6px;font-size:13px;color:#123b5d}
+#ahtPrintPreview.aht-profit-print .aht-profit-detail-table{width:100%;overflow:visible}
+#ahtPrintPreview.aht-profit-print .aht-profit-detail-table table{width:100%;table-layout:auto;font-size:9px}
+#ahtPrintPreview.aht-profit-print .aht-profit-detail-table th,
+#ahtPrintPreview.aht-profit-print .aht-profit-detail-table td{padding:5px 4px;white-space:normal;overflow-wrap:anywhere}
+
 </style></head>
 <script>
 if ('serviceWorker' in navigator) {
@@ -2400,14 +2408,22 @@ function printInvoiceWiseProfit(){
  renderReports();
  let from=document.getElementById('rFrom').value||'All';
  let to=document.getElementById('rTo').value||'All';
- let summary='<div class="aht-profit-summary-only">'+
- '<table><tbody>'+
+ let summary='<div class="aht-profit-summary-only"><table><tbody>'+
  '<tr><th>Normal Profit</th><td>'+esc(document.getElementById('rProfit').textContent)+'</td></tr>'+
  '<tr><th>Sample Profit</th><td>'+esc(document.getElementById('rSampleProfit').textContent)+'</td></tr>'+
  '<tr><th>Expense Amount</th><td>'+esc(document.getElementById('rExpenses').textContent)+'</td></tr>'+
  '<tr><th>Total Net Profit</th><td><b>'+esc(document.getElementById('rTotalProfit').textContent)+'</b></td></tr>'+
  '</tbody></table></div>';
- openPrintPage('Profit Summary','<p class="aht-profit-dates">Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p>'+summary);
+ let normalTable=document.getElementById('profitInvoiceRows').closest('table').cloneNode(true);
+ let sampleTable=document.getElementById('sampleProfitRows')?.closest('table')?.cloneNode(true);
+ // Remove interactive controls if any; keep invoice/customer/cost/profit details.
+ normalTable.querySelectorAll('button').forEach(b=>b.remove());
+ if(sampleTable)sampleTable.querySelectorAll('button').forEach(b=>b.remove());
+ openPrintPage('Profit Summary',
+ '<p class="aht-profit-dates">Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p>'+
+ summary+
+ '<h3 class="aht-profit-detail-heading">Normal Sales / Purchase Cost Details</h3><div class="aht-profit-detail-table">'+normalTable.outerHTML+'</div>'+
+ '<h3 class="aht-profit-detail-heading">Sample Sales / Purchase Cost Details</h3><div class="aht-profit-detail-table">'+(sampleTable?sampleTable.outerHTML:'<p>No sample profit history</p>')+'</div>');
 }
 function addExpense(){let date=document.getElementById('eDate').value||today(),category=document.getElementById('eCategory').value.trim(),description=document.getElementById('eDescription').value.trim(),amount=+document.getElementById('eAmount').value,saleNo=document.getElementById('eInvoice').value||'';if(!category||amount<=0){alert('Expense category and valid amount are required.');return}db.expenses.push({id:Date.now()+Math.random(),date,category,description,amount,saleNo});document.getElementById('eCategory').value='';document.getElementById('eDescription').value='';document.getElementById('eAmount').value='';document.getElementById('eInvoice').value='';save();alert('Expense saved.')}
 function addAdjustmentRow(){
