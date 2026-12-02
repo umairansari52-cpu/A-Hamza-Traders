@@ -1659,7 +1659,7 @@ function printAllSupplierLedger(){
     if(bad){alert('Sample Purchase mein sirf Sample category ke products select karein.');return;}
     var sup=document.getElementById('smpSupplier');if(sup)sup.value=nameSupplier(sup.value);
     oldSaveSamplePurchase();
-    codeMigrate();fillDatalists();
+    codeMigrate();fillDatalists();renderSupplierOptions();
   };
   var oldAddSampleSaleRow=addSampleSaleRow;
   addSampleSaleRow=function(){
@@ -1673,17 +1673,29 @@ function printAllSupplierLedger(){
   saveSampleSale=function(){
     var bad=false;document.querySelectorAll('#smsItems .ss-product').forEach(function(el){var p=findProduct(el.value,'sample');if(!p)bad=true;else el.value=p.name;});
     if(bad){alert('Sample Sales mein sirf Sample category ke products select karein.');return;}
-    oldSaveSampleSale();codeMigrate();fillDatalists();
+    oldSaveSampleSale();codeMigrate();fillDatalists();renderSupplierOptions();
   };
   var oldSavePurchase=savePurchase;
   savePurchase=function(){
     var bad=false;document.querySelectorAll('#purchaseRows .item-product').forEach(function(el){var p=findProduct(el.value,'normal');var any=findProduct(el.value,null);if(any&&any.purchaseType==='sample')bad=true;else if(p)el.value=p.name;});
     if(bad){alert('Normal Purchase mein sirf Normal category ke products select karein.');return;}
     var sup=document.getElementById('pSupplier');if(sup)sup.value=nameSupplier(sup.value);
-    oldSavePurchase();codeMigrate();fillDatalists();
+    oldSavePurchase();codeMigrate();fillDatalists();renderSupplierOptions();
   };
   var oldSupplierPayment=recordSupplierPayment;
-  recordSupplierPayment=function(){var el=document.getElementById('spName');if(el)el.value=nameSupplier(el.value);oldSupplierPayment();codeMigrate();fillDatalists();};
+  recordSupplierPayment=function(){var el=document.getElementById('spName');if(el)el.value=nameSupplier(el.value);oldSupplierPayment();codeMigrate();fillDatalists();renderSupplierOptions();};
+  var oldLedgerOptions=renderLedgerOptions;
+  renderLedgerOptions=function(){
+    oldLedgerOptions();
+    ['ledgerCustomer','payCustomer','ledgerRemarkCustomer'].forEach(function(id){
+      var sel=document.getElementById(id);if(!sel)return;
+      Array.from(sel.options).forEach(function(o){
+        if(!o.value)return;
+        var c=db.customers.find(function(x){return String(x.id)===String(o.value);});
+        if(c)o.textContent=(c.code||'')+' - '+c.name;
+      });
+    });
+  };
   var oldSupplierOptions=renderSupplierOptions;
   renderSupplierOptions=function(){
     oldSupplierOptions();
