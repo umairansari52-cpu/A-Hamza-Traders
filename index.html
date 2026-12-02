@@ -2971,5 +2971,320 @@ width:100%!important;
   window.ahtInitCompactLists=ahtInitCompactLists;
 })();
 </script>
+<script>
+/* A.Hamza Traders: separate Normal/Sample products and independent master codes. */
+(function(){
+  function pad(n){return String(n).padStart(4,'0');}
+  function nextCode(arr){return pad(Math.max(0,...arr.map(function(x){return parseInt(x.code,10)||0;}))+1);}
+  function supplierName(x){return typeof x==='string'?x:(x&&x.name)||'';}
+  function codeMigrate(){
+    db.customers=db.customers||[]; db.suppliers=db.suppliers||[]; db.products=db.products||[];
+    db.purchases=db.purchases||[]; db.sales=db.sales||[];
+    db.customers.forEach(function(c,i){if(!c.code)c.code=pad(i+1);});
+    var names=[];
+    (db.suppliers||[]).forEach(function(x){if(supplierName(x))names.push(supplierName(x));});
+    (db.purchases||[]).forEach(function(x){if(x.supplier)names.push(x.supplier);});
+    (db.supplierPayments||[]).forEach(function(x){if(x.supplier)names.push(x.supplier);});
+    var unique=[]; names.forEach(function(n){n=String(n).trim().replace(/\s+/g,' ');if(n&&!unique.some(function(x){return x.toLowerCase()===n.toLowerCase();}))unique.push(n);});
+    db.suppliers=unique.map(function(n,i){var old=(db.suppliers||[]).find(function(x){return supplierName(x).toLowerCase()===n.toLowerCase();});var obj=old&&typeof old==='object'?old:{name:n};obj.name=n;if(!obj.code)obj.code=pad(i+1);return obj;});
+    db.products.forEach(function(p){
+      if(!p.purchaseType){
+        var matches=db.purchases.filter(function(inv){return (inv.items||[]).some(function(it){return String(it.name||'').toLowerCase()===String(p.name||'').toLowerCase();});});
+        if(matches.length){
+          matches.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
+          var k=String(matches[0].kind||'').toLowerCase();
+          p.purchaseType=(k==='samplepurchase'||k==='sample')?'sample':'normal';
+        }else p.purchaseType='normal';
+      }
+      if(!p.purchaseType)p.purchaseType='normal';
+    });
+    ['normal','sample'].forEach(function(t){
+      var n=0;db.products.filter(function(p){return p.purchaseType===t;}).forEach(function(p){if(!p.code)p.code=pad(++n);else n=Math.max(n,parseInt(p.code,10)||0);});
+    });
+    try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+  }
+  function findCustomer(v){
+    var s=String(v||'').trim(),m=s.match(/^(\d{4})\s*[-|:]\s*(.+)$/);
+    return db.customers.find(function(c){return String(c.name||'').toLowerCase()===s.toLowerCase();})||
+      (m&&db.customers.find(function(c){return String(c.code||'')===m[1];}))||
+      db.customers.find(function(c){return String(c.code||'')===s;})||null;
+  }
+  function findProduct(v,type){
+    var s=String(v||'').trim(),m=s.match(/^(\d{4})\s*[-|:]\s*(.+)$/);
+    return db.products.find(function(p){return (!type||p.purchaseType===type)&&String(p.name||'').toLowerCase()===s.toLowerCase();})||
+      (m&&db.products.find(function(p){return (!type||p.purchaseType===type)&&String(p.code||'')===m[1];}))||
+      db.products.find(function(p){return (!type||p.purchaseType===type)&&String(p.code||'')===s;})||null;
+  }
+  function findSupplier(v){
+    var s=String(v||'').trim(),m=s.match(/^(\d{4})\s*[-|:]\s*(.+)$/);
+    return db.suppliers.find(function(x){return supplierName(x).toLowerCase()===s.toLowerCase();})||
+      (m&&db.suppliers.find(function(x){return String(x.code||'')===m[1];}))||
+      db.suppliers.find(function(x){return String(x.code||'')===s;})||null;
+  }
+  function nameSupplier(v){var x=findSupplier(v);return x?supplierName(x):String(v||'').trim().replace(/\s+/g,' ');}
+  function makeDatalist(id,arr,field){
+    var el=document.getElementById(id);if(!el)return;
+    el.innerHTML=arr.map(function(x){return '<option value="'+esc(x.code+' - '+x[field])+'" label="'+esc(x[field])+'"></option>';}).join('');
+  }
+  var oldFill=fillDatalists;
+  fillDatalists=function(){
+    if(typeof renderBookingNameMasters==='function')renderBookingNameMasters();
+    makeDatalist('customerList',db.customers||[],'name');
+    makeDatalist('customerSearchList',db.customers||[],'name');
+    makeDatalist('productList',(db.products||[]).filter(function(p){return p.purchaseType!=='sample';}),'name');
+    makeDatalist('sampleProductList',(db.products||[]).filter(function(p){return p.purchaseType==='sample';}),'name');
+    makeDatalist('supplierList',db.suppliers||[],'name');
+    if(oldFill){try{oldFill();}catch(e){}}
+    makeDatalist('productList',(db.products||[]).filter(function(p){return p.purchaseType!=='sample';}),'name');
+    makeDatalist('sampleProductList',(db.products||[]).filter(function(p){return p.purchaseType==='sample';}),'name');
+    makeDatalist('customerList',db.customers||[],'name');
+    makeDatalist('customerSearchList',db.customers||[],'name');
+    makeDatalist('supplierList',db.suppliers||[],'name');
+  };
+  var oldEnsureCustomer=ensureCustomer;
+  ensureCustomer=function(value,phone){
+    var c=findCustomer(value);
+    if(c){if(phone)c.phone=phone;return c;}
+    var made=oldEnsureCustomer(String(value||'').trim(),phone||'');
+    if(made&&!made.code)made.code=nextCode(db.customers);
+    return made;
+  };
+  var oldEnsureProduct=ensureProduct;
+  ensureProduct=function(name,rate,type){
+    var p=findProduct(name,type==='sample'?'sample':'normal')||findProduct(name,null);
+    if(p&&type==='purchase'&&p.purchaseType==='sample')return null;
+    if(!p)p=oldEnsureProduct(name,rate,type);
+    if(p){p.purchaseType=p.purchaseType||'normal';if(!p.code)p.code=nextCode(db.products.filter(function(x){return x.purchaseType===p.purchaseType;}));}
+    return p;
+  };
+  var oldAddCustomer=addCustomer;
+  addCustomer=function(){
+    var el=document.getElementById('cName'),raw=el.value,c=findCustomer(raw);
+    if(c)el.value=c.name;
+    oldAddCustomer();
+    c=findCustomer(raw);
+    var codeBox=document.getElementById('cCode');
+    if(codeBox&&c)codeBox.value=c.code||'';
+  };
+  var oldAddProduct=addProduct;
+  addProduct=function(){
+    var input=document.getElementById('prName'),typeBox=document.getElementById('prType'),raw=input.value;
+    var type=typeBox?typeBox.value:'normal',p=findProduct(raw,type),other=findProduct(raw,null);
+    if(other&&other.purchaseType!==type){alert('Yeh product doosri category mein mojood hai. Normal aur Sample products alag rakhein.');return;}
+    if(p)input.value=p.name;
+    oldAddProduct();
+    p=p||db.products.find(function(x){return x.name.toLowerCase()===String(raw).toLowerCase();});
+    if(p){p.purchaseType=type;if(!p.code)p.code=nextCode(db.products.filter(function(x){return x.purchaseType===type;}));save();fillDatalists();renderProducts();}
+  };
+  var oldRowCalc=rowCalc;
+  rowCalc=function(el,type){
+    if(el&&el.classList&&el.classList.contains('item-product')){
+      var p=findProduct(el.value,'normal');
+      if(p)el.value=p.name;
+    }
+    oldRowCalc(el,type);
+  };
+  var oldAddSamplePurchaseRow=addSamplePurchaseRow;
+  addSamplePurchaseRow=function(){
+    oldAddSamplePurchaseRow();
+    var input=document.querySelector('#smpItems .sample-row:last-child .sp-product');
+    if(input){input.setAttribute('list','sampleProductList');input.setAttribute('placeholder','Sample product code or name');}
+  };
+  var oldSaveSamplePurchase=saveSamplePurchaseNew;
+  saveSamplePurchaseNew=function(){
+    var bad=false;
+    document.querySelectorAll('#smpItems .sp-product').forEach(function(el){
+      var p=findProduct(el.value,'sample');
+      if(!p){bad=true;}else el.value=p.name;
+    });
+    if(bad){alert('Sample Purchase mein sirf Sample category ke products select karein.');return;}
+    var sup=document.getElementById('smpSupplier');if(sup)sup.value=nameSupplier(sup.value);
+    oldSaveSamplePurchase();
+    codeMigrate();fillDatalists();renderSupplierOptions();
+  };
+  var oldAddSampleSaleRow=addSampleSaleRow;
+  addSampleSaleRow=function(){
+    oldAddSampleSaleRow();
+    var input=document.querySelector('#smsItems .sample-row:last-child .ss-product');
+    if(input){input.setAttribute('list','sampleProductList');input.setAttribute('placeholder','Sample product code or name');}
+  };
+  var oldSampleSaleChanged=sampleSaleRowChanged;
+  sampleSaleRowChanged=function(el){var p=findProduct(el.value,'sample');if(p)el.value=p.name;oldSampleSaleChanged(el);};
+  var oldSaveSampleSale=saveSampleSale;
+  saveSampleSale=function(){
+    var bad=false;document.querySelectorAll('#smsItems .ss-product').forEach(function(el){var p=findProduct(el.value,'sample');if(!p)bad=true;else el.value=p.name;});
+    if(bad){alert('Sample Sales mein sirf Sample category ke products select karein.');return;}
+    oldSaveSampleSale();codeMigrate();fillDatalists();renderSupplierOptions();
+  };
+  var oldSavePurchase=savePurchase;
+  savePurchase=function(){
+    var bad=false;document.querySelectorAll('#purchaseRows .item-product').forEach(function(el){var p=findProduct(el.value,'normal');var any=findProduct(el.value,null);if(any&&any.purchaseType==='sample')bad=true;else if(p)el.value=p.name;});
+    if(bad){alert('Normal Purchase mein sirf Normal category ke products select karein.');return;}
+    var sup=document.getElementById('pSupplier');if(sup)sup.value=nameSupplier(sup.value);
+    oldSavePurchase();codeMigrate();fillDatalists();renderSupplierOptions();
+  };
+  var oldSupplierPayment=recordSupplierPayment;
+  recordSupplierPayment=function(){var el=document.getElementById('spName');if(el)el.value=nameSupplier(el.value);oldSupplierPayment();codeMigrate();fillDatalists();renderSupplierOptions();};
+  var oldLedgerOptions=renderLedgerOptions;
+  renderLedgerOptions=function(){
+    oldLedgerOptions();
+    ['ledgerCustomer','payCustomer','ledgerRemarkCustomer'].forEach(function(id){
+      var sel=document.getElementById(id);if(!sel)return;
+      Array.from(sel.options).forEach(function(o){
+        if(!o.value)return;
+        var c=db.customers.find(function(x){return String(x.id)===String(o.value);});
+        if(c)o.textContent=(c.code||'')+' - '+c.name;
+      });
+    });
+  };
+  var oldSupplierOptions=renderSupplierOptions;
+  renderSupplierOptions=function(){
+    oldSupplierOptions();
+    var sel=document.getElementById('ledgerSupplier');
+    if(sel)Array.from(sel.options).forEach(function(o){if(!o.value)return;var x=findSupplier(o.value);if(x)o.textContent=x.code+' - '+supplierName(x);});
+    makeDatalist('supplierList',db.suppliers||[],'name');
+  };
+  var oldCustomerList=renderCustomerList;
+  renderCustomerList=function(){
+    var search=document.getElementById('customerSearch'),q=search?search.value.trim().toLowerCase():'';
+    var body=document.getElementById('customerRows');if(!body)return;
+    var rows=(db.customers||[]).filter(function(c){return !q||String(c.code||'').toLowerCase().indexOf(q)>=0||String(c.name||'').toLowerCase().indexOf(q)>=0||String(c.phone||'').toLowerCase().indexOf(q)>=0;});
+    var d=0,cr=0,b=0;
+    body.innerHTML=rows.map(function(c){
+      var debit=db.sales.filter(function(x){return x.customerId===c.id;}).reduce(function(a,x){return a+(+x.total||0);},0);
+      var credit=db.payments.filter(function(x){return x.customerId===c.id;}).reduce(function(a,x){return a+(+x.amount||0);},0);
+      var bal=debit-credit;d+=debit;cr+=credit;b+=bal;
+      return '<tr><td>'+esc(c.code||'')+'</td><td>'+esc(c.name)+'</td><td>'+esc(c.phone||'')+'</td><td>'+money(debit)+'</td><td>'+money(credit)+'</td><td>'+money(bal)+'</td><td></td></tr>';
+    }).join('')||'<tr><td colspan="7">No customers found</td></tr>';
+    var h=document.querySelector('#customers table thead tr');if(h&&h.children.length===6){var th=document.createElement('th');th.textContent='Code';h.insertBefore(th,h.firstChild);}
+    document.getElementById('customerDebitTotal').textContent=money(d);
+    document.getElementById('customerCreditTotal').textContent=money(cr);
+    document.getElementById('customerBalanceTotal').textContent=money(b);
+  };
+  var oldRenderProducts=renderProducts;
+  renderProducts=function(){
+    var typeBox=document.getElementById('prType'),queryBox=document.getElementById('prName');
+    var type=typeBox?typeBox.value:'normal',query=queryBox?queryBox.value:'';
+    if(queryBox){var p=findProduct(query,type);if(p)queryBox.value=p.name;}
+    oldRenderProducts();
+    if(queryBox)queryBox.value=query;
+    var table=document.querySelector('#products table');
+    if(table){
+      var head=table.querySelector('thead tr');
+      if(head&&head.children.length===5){var a=document.createElement('th');a.textContent='Code';head.insertBefore(a,head.firstChild);var t=document.createElement('th');t.textContent='Type';head.insertBefore(t,head.children[2]);}
+      var rows=table.querySelectorAll('tbody tr');
+      rows.forEach(function(row){var nameCell=row.children[0];if(!nameCell)return;var p=db.products.find(function(x){return x.name===nameCell.textContent;});if(!p)return;
+        if(p.purchaseType!==type){row.remove();return;}
+        var c=document.createElement('td');c.textContent=p.code||'';row.insertBefore(c,row.firstChild);
+        var ty=document.createElement('td');ty.textContent=p.purchaseType==='sample'?'Sample':'Normal';row.insertBefore(ty,row.children[2]);
+      });
+    }
+  };
+  function setupCodeFields(){
+    var cName=document.getElementById('cName');
+    if(cName&&!document.getElementById('cCode')){
+      var wrap=document.createElement('div');wrap.innerHTML='<label>Customer Code</label><input id="cCode" readonly placeholder="Auto Code">';cName.parentNode.parentNode.insertBefore(wrap,cName.parentNode);
+    }
+    var prName=document.getElementById('prName');
+    if(prName&&!document.getElementById('prType')){
+      var wrap2=document.createElement('div');wrap2.innerHTML='<label>Product Type</label><select id="prType"><option value="normal">Normal Purchase</option><option value="sample">Sample Purchase</option></select>';
+      prName.parentNode.parentNode.insertBefore(wrap2,prName.parentNode.nextSibling);
+      document.getElementById('prType').addEventListener('change',function(){fillDatalists();renderProducts();});
+    }
+    var sp=document.getElementById('sampleProductList');
+    if(!sp){sp=document.createElement('datalist');sp.id='sampleProductList';document.body.appendChild(sp);}
+    var cSearch=document.getElementById('customerSearch');if(cSearch)cSearch.setAttribute('placeholder','Search by customer code or name');
+    var pInput=document.getElementById('prName');if(pInput){pInput.setAttribute('placeholder','Search by product code or name');if(!document.getElementById('prCode')){var cw=document.createElement('div');cw.innerHTML='<label>Product Code</label><input id="prCode" readonly placeholder="Auto Code">';pInput.parentNode.parentNode.insertBefore(cw,pInput.parentNode.nextSibling);}}
+    var supplierInput=document.getElementById('spName');if(supplierInput&&!document.getElementById('spCode')){var sw=document.createElement('div');sw.innerHTML='<label>Supplier Code</label><input id="spCode" readonly placeholder="Auto Code">';supplierInput.parentNode.parentNode.insertBefore(sw,supplierInput.parentNode.nextSibling);}
+    ['pSupplier','smpSupplier','spName'].forEach(function(id){var el=document.getElementById(id);if(el)el.setAttribute('placeholder','Search by supplier code or name');});
+  }
+  codeMigrate();
+  setupCodeFields();
+  fillDatalists();
+  try{renderCustomerList();renderProducts();renderSupplierOptions();}catch(e){}
+  var cForm=document.getElementById('cName');if(cForm)cForm.addEventListener('input',function(){var c=findCustomer(cForm.value),box=document.getElementById('cCode');if(box)box.value=c?c.code:'';});
+  var pForm=document.getElementById('prName');if(pForm)pForm.addEventListener('input',function(){var type=document.getElementById('prType').value,p=findProduct(pForm.value,type),box=document.getElementById('prCode');if(p){pForm.value=p.name;if(box)box.value=p.code||'';}else if(box)box.value='';});
+  ['pSupplier','smpSupplier','spName'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){var x=findSupplier(el.value),box=document.getElementById('spCode');if(box&&id==='spName')box.value=x?x.code:'';});});
+})();
+
+</script>
+<script>
+/* AHT_DUMMY_INVOICE_V1: non-posting quotation / dummy invoice */
+(function(){
+ function byId(id){return document.getElementById(id)}
+ function productFrom(v){
+  var q=String(v||'').trim().toLowerCase();
+  var m=q.match(/^(\\d{4})\\s*[-|:]\\s*(.+)$/);
+  return (db.products||[]).find(function(p){return String(p.name||'').toLowerCase()===q||String(p.code||'')===q||(m&&String(p.code||'')===m[1]);})||null;
+ }
+ function customerFrom(v){
+  var q=String(v||'').trim().toLowerCase(),m=q.match(/^(\\d{4})\\s*[-|:]\\s*(.+)$/);
+  return (db.customers||[]).find(function(c){return String(c.name||'').toLowerCase()===q||String(c.code||'')===q||(m&&String(c.code||'')===m[1]);})||null;
+ }
+ function latestTP(p){
+  var batches=(db.batches||[]).filter(function(b){return String(b.productId)===String(p.id)||(String(b.productName||'').toLowerCase()===String(p.name||'').toLowerCase());});
+  batches.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
+  var b=batches.find(function(x){return (+x.tp||0)>0;});
+  return b?+b.tp:(+p.price||+p.cost||0);
+ }
+ function addRow(){
+  var box=byId('dummyInvoiceRows');if(!box)return;
+  var row=document.createElement('div');row.className='itemrow dummy-invoice-row';
+  row.innerHTML='<div><label>Product</label><input class="di-product" list="dummyProductList" placeholder="Product code or name" autocomplete="off"></div><div><label>T.P. Rate (Rs)</label><input class="di-rate" type="number" readonly></div><div><label>Quantity</label><input class="di-qty" type="number" min="0.01" step="0.01" value="1"></div><div><label>Discount %</label><input class="di-disc" type="number" min="0" max="100" step="0.01" value="0"></div><div><label>Net Amount (Rs)</label><input class="di-net" readonly value="0.00"></div><button type="button" class="danger" aria-label="Remove item">×</button>';
+  box.appendChild(row);
+  row.querySelector('.di-product').addEventListener('input',function(){var p=productFrom(this.value);if(p){this.dataset.product=p.name;row.querySelector('.di-rate').value=latestTP(p).toFixed(2);}else{delete this.dataset.product;row.querySelector('.di-rate').value='';}calc();});
+  row.querySelector('.di-product').addEventListener('change',function(){var p=productFrom(this.value);if(p){this.value=p.name;this.dataset.product=p.name;row.querySelector('.di-rate').value=latestTP(p).toFixed(2);}calc();});
+  row.querySelector('.di-qty').addEventListener('input',calc);
+  row.querySelector('.di-disc').addEventListener('input',calc);
+  row.querySelector('button').addEventListener('click',function(){row.remove();calc();});
+ }
+ function calc(){
+  var subtotal=0,total=0;
+  document.querySelectorAll('#dummyInvoiceRows .dummy-invoice-row').forEach(function(row){
+   var rate=+row.querySelector('.di-rate').value||0,qty=+row.querySelector('.di-qty').value||0,disc=Math.min(100,Math.max(0,+row.querySelector('.di-disc').value||0));
+   var gross=rate*qty,net=gross-(gross*disc/100);subtotal+=gross;total+=net;row.querySelector('.di-net').value=money(net);
+  });
+  if(byId('dummyInvoiceSubtotal'))byId('dummyInvoiceSubtotal').textContent=money(subtotal);
+  if(byId('dummyInvoiceTotal'))byId('dummyInvoiceTotal').textContent=money(total);
+ }
+ function openForm(){
+  var card=byId('dummyInvoiceCard');if(!card)return;
+  card.style.display='block';card.scrollIntoView({behavior:'smooth',block:'start'});
+  if(!byId('dummyInvoiceRows').children.length)addRow();
+ }
+ function preview(){
+  var raw=byId('diCustomer').value,c=customerFrom(raw);
+  if(!c){alert('Pehle customer list se customer select karein.');return;}
+  var rows=[],valid=true,subtotal=0,total=0;
+  document.querySelectorAll('#dummyInvoiceRows .dummy-invoice-row').forEach(function(row){
+   var p=productFrom(row.querySelector('.di-product').value),qty=+row.querySelector('.di-qty').value||0,rate=+row.querySelector('.di-rate').value||0,disc=Math.min(100,Math.max(0,+row.querySelector('.di-disc').value||0));
+   if(!p||qty<=0||rate<0){valid=false;return;}
+   var gross=qty*rate,net=gross-(gross*disc/100);subtotal+=gross;total+=net;
+   rows.push('<tr><td>'+esc(p.code||'')+'</td><td>'+esc(p.name)+'</td><td>'+money(qty)+'</td><td>'+money(rate)+'</td><td>'+money(disc)+'%</td><td>'+money(net)+'</td></tr>');
+  });
+  if(!valid||!rows.length){alert('Har row mein valid product aur quantity enter karein.');return;}
+  var date=byId('diDate').value||today(),note=byId('diNote').value.trim();
+  var content='<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><b>Customer:</b> '+esc(c.name)+'<br><b>Customer Code:</b> '+esc(c.code||'')+'<br><b>Phone:</b> '+esc(c.phone||'')+'</div><div><b>Date:</b> '+esc(date)+'<br><b>Invoice:</b> DUMMY</div></div><table><thead><tr><th>Code</th><th>Product</th><th>Quantity</th><th>T.P. Rate</th><th>Discount</th><th>Net Amount</th></tr></thead><tbody>'+rows.join('')+'</tbody><tfoot><tr><th colspan="5" style="text-align:right">Subtotal</th><th>'+money(subtotal)+'</th></tr><tr><th colspan="5" style="text-align:right">Net Total</th><th>'+money(total)+'</th></tr></tfoot></table>'+(note?'<p><b>Remarks:</b> '+esc(note)+'</p>':'')+'<p style="margin-top:28px;text-align:center;font-weight:bold">DUMMY INVOICE — NOT A SAVED SALE</p>';
+  showPrintPreview('Dummy Invoice',content);
+ }
+ function setup(){
+  var reports=byId('reports');if(!reports||byId('dummyInvoiceCard'))return;
+  var card=document.createElement('div');card.className='card';card.id='dummyInvoiceCard';card.style.display='none';
+  card.innerHTML='<h3>Dummy Invoice</h3><div class="grid"><div><label>Customer</label><input id="diCustomer" list="customerList" placeholder="Search customer code or name" autocomplete="off"></div><div><label>Date</label><input id="diDate" type="date" value="'+today()+'"></div><div><label>Remarks</label><input id="diNote" placeholder="Optional remarks"></div></div><datalist id="dummyProductList"></datalist><h4>Products</h4><div id="dummyInvoiceRows"></div><div class="actions no-print"><button type="button" class="secondary" id="diAddRow">+ Add Product</button><button type="button" class="primary" id="diPreview">Print Preview</button><button type="button" class="secondary" id="diClose">Close</button></div><div class="total">Subtotal: Rs <b id="dummyInvoiceSubtotal">0.00</b><br><strong>Net Total: Rs <span id="dummyInvoiceTotal">0.00</span></strong></div><p class="muted">یہ ڈمی انوائس صرف پرنٹ/پری ویو کے لیے ہے۔ اس سے سیلز، اسٹاک، کسٹمر لیجر یا منافع تبدیل نہیں ہوگا۔</p>';
+  reports.insertBefore(card,reports.firstChild);
+  var launch=document.createElement('div');launch.className='card';launch.innerHTML='<h3>Dummy Invoice</h3><p class="muted">Customer اور Products خود منتخب کریں، T.P. خود آئے گا۔ Quantity اور Discount آپ درج کریں۔</p><button type="button" class="primary" id="diOpen">＋ Dummy Invoice بنائیں</button>';
+  reports.insertBefore(launch,reports.firstChild);
+  byId('diOpen').addEventListener('click',openForm);
+  byId('diAddRow').addEventListener('click',addRow);
+  byId('diPreview').addEventListener('click',preview);
+  byId('diClose').addEventListener('click',function(){card.style.display='none';});
+  var customer=byId('diCustomer');
+  customer.addEventListener('change',function(){var c=customerFrom(customer.value);if(c)customer.value=c.name;});
+  var products=byId('dummyProductList');
+  products.innerHTML=(db.products||[]).map(function(p){return '<option value="'+esc((p.code||'')+' - '+p.name)+'"></option>';}).join('');
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
+</script>
 </body>
 </html>
