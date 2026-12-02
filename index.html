@@ -1530,9 +1530,7 @@ function printAllSupplierLedger(){
  const rows=data.map(x=>{tp+=x.purchases;td+=x.paid;tb+=x.balance;return '<tr><td>'+esc(x.name)+'</td><td>'+money(x.purchases)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.balance)+'</td></tr>'}).join('');
  const from=document.getElementById('supplierLedgerFrom').value||'All',to=document.getElementById('supplierLedgerTo').value||'All';
  const w=window.open('','_blank');if(!w){alert('Browser popup allow karein');return}
- w.document.write('<html><head><title>All Suppliers Ledger</title><style>body{font-family:Arial;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:9px}th{background:#e8f1fb}</style></head><body><h2>A.Hamza Traders - All Suppliers Ledger</h2><p>Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p><table><thead><tr><th>Supplier</th><th>Total Purchase</th><th>Total Paid</th><th>Remaining Balance</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+money(tp)+'</th><th>'+money(td)+'</th><th>'+money(tb)+'</th></tr></tfoot></table>
-
-</body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},500);
+ w.document.write('<html><head><title>All Suppliers Ledger</title><style>body{font-family:Arial;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:9px}th{background:#e8f1fb}</style></head><body><h2>A.Hamza Traders - All Suppliers Ledger</h2><p>Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p><table><thead><tr><th>Supplier</th><th>Total Purchase</th><th>Total Paid</th><th>Remaining Balance</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+money(tp)+'</th><th>'+money(td)+'</th><th>'+money(tb)+'</th></tr></tfoot></table></body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},500);
 }
 function getSupplierLedgerTransactions(name){
  const from=document.getElementById('supplierLedgerFrom')?.value||'',to=document.getElementById('supplierLedgerTo')?.value||'',key=supplierKey(name);
