@@ -2977,6 +2977,21 @@ width:100%!important;
   display:inline-block!important;
   line-height:1!important;
 }
+
+/* AHT Profit Summary: keep all seven detail columns visible in print */
+@media print{
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table{width:100%!important;overflow:visible!important;}
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table table{width:100%!important;min-width:0!important;table-layout:auto!important;display:table!important;font-size:9px!important;}
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table th,
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table td{display:table-cell!important;padding:5px 4px!important;font-size:9px!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;word-break:normal!important;}
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table th:nth-child(1),#ahtPrintPreview.aht-profit-print .aht-profit-detail-table td:nth-child(1){width:9%!important;}
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table th:nth-child(2),#ahtPrintPreview.aht-profit-print .aht-profit-detail-table td:nth-child(2){width:12%!important;}
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table th:nth-child(3),#ahtPrintPreview.aht-profit-print .aht-profit-detail-table td:nth-child(3){width:17%!important;}
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table th:nth-child(4),#ahtPrintPreview.aht-profit-print .aht-profit-detail-table td:nth-child(4){width:13%!important;}
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table th:nth-child(5),#ahtPrintPreview.aht-profit-print .aht-profit-detail-table td:nth-child(5){width:12%!important;}
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table th:nth-child(6),#ahtPrintPreview.aht-profit-print .aht-profit-detail-table td:nth-child(6){width:19%!important;}
+ #ahtPrintPreview.aht-profit-print .aht-profit-detail-table th:nth-child(7),#ahtPrintPreview.aht-profit-print .aht-profit-detail-table td:nth-child(7){width:18%!important;}
+}
 </style>
 <script>
 /* Keep the successful login across normal refreshes on this device. */
