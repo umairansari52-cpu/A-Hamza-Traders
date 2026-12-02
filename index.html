@@ -650,7 +650,9 @@ function productInputChanged(input){
  if(!input||input.dataset.productAuto!=='1')return;
  const box=input.parentElement.querySelector('.product-suggestions');
  const q=(input.value||'').trim().toLocaleLowerCase();
- const all=(db.products||[]).filter(p=>p&&p.name).map(p=>({name:String(p.name),code:String(p.code||p.productCode||'')}));
+ const sampleInput=input.matches('.ss-product,.sp-product')||(input.id==='prName'&&document.getElementById('prType')?.value==='sample');
+ const normalInput=input.matches('.item-product')||(input.id==='prName'&&document.getElementById('prType')?.value!=='sample');
+ const all=(db.products||[]).filter(p=>p&&p.name).filter(p=>{const isSP=String(p.name).trim().toUpperCase().startsWith('SP');return sampleInput?isSP:(normalInput?!isSP:true);}).map(p=>({name:String(p.name),code:String(p.code||p.productCode||'')}));
  const matches=q?all.filter(p=>p.name.toLocaleLowerCase().startsWith(q)||p.code.toLocaleLowerCase().startsWith(q)).concat(all.filter(p=>!(p.name.toLocaleLowerCase().startsWith(q)||p.code.toLocaleLowerCase().startsWith(q))&&(p.name.toLocaleLowerCase().includes(q)||p.code.toLocaleLowerCase().includes(q)))):all;
  const seen=new Set(),unique=matches.filter(p=>{const k=p.name.toLocaleLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).slice(0,40);
  box.innerHTML=unique.length?unique.map(p=>'<button type="button" class="product-suggestion" data-product-name="'+esc(p.name)+'">'+(p.code?'<b>'+esc(p.code)+'</b> — ':'')+esc(p.name)+'</button>').join(''):'<div class="product-suggestion" style="color:#7b8792">کوئی پروڈکٹ نہیں ملی</div>';
@@ -670,10 +672,10 @@ function setupSampleCustomerAutocomplete(){
  const box=document.createElement('div');box.className='product-suggestions';host.appendChild(box);
  function update(){
   const q=(input.value||'').trim().toLocaleLowerCase();
-  const names=(db.customers||[]).map(c=>String(c.name||'')).filter(Boolean);
-  const matches=q?names.filter(n=>n.toLocaleLowerCase().startsWith(q)).concat(names.filter(n=>!n.toLocaleLowerCase().startsWith(q)&&n.toLocaleLowerCase().includes(q))):names;
-  const unique=[...new Set(matches)].slice(0,40);
-  box.innerHTML=unique.length?unique.map(n=>'<button type="button" class="product-suggestion" data-customer-name="'+esc(n)+'">'+esc(n)+'</button>').join(''):'<div class="product-suggestion" style="color:#7b8792">No customer found</div>';
+  const customers=(db.customers||[]).filter(c=>c&&c.name).map(c=>({name:String(c.name),code:String(c.code||'')}));
+  const matches=q?customers.filter(c=>c.name.toLocaleLowerCase().startsWith(q)||c.code.toLocaleLowerCase().startsWith(q)).concat(customers.filter(c=>!(c.name.toLocaleLowerCase().startsWith(q)||c.code.toLocaleLowerCase().startsWith(q))&&(c.name.toLocaleLowerCase().includes(q)||c.code.toLocaleLowerCase().includes(q)))):customers;
+  const unique=matches.filter((c,i,a)=>a.findIndex(x=>x.name.toLowerCase()===c.name.toLowerCase())===i).slice(0,40);
+  box.innerHTML=unique.length?unique.map(c=>'<button type="button" class="product-suggestion" data-customer-name="'+esc(c.name)+'">'+(c.code?'<b>'+esc(c.code)+'</b> — ':'')+esc(c.name)+'</button>').join(''):'<div class="product-suggestion" style="color:#7b8792">No customer found</div>';
   box.classList.toggle('show',unique.length>0);
  }
  input.addEventListener('focus',update);input.addEventListener('input',update);
@@ -2988,6 +2990,8 @@ width:100%!important;
     var unique=[]; names.forEach(function(n){n=String(n).trim().replace(/\s+/g,' ');if(n&&!unique.some(function(x){return x.toLowerCase()===n.toLowerCase();}))unique.push(n);});
     db.suppliers=unique.map(function(n,i){var old=(db.suppliers||[]).find(function(x){return supplierName(x).toLowerCase()===n.toLowerCase();});var obj=old&&typeof old==='object'?old:{name:n};obj.name=n;if(!obj.code)obj.code=pad(i+1);return obj;});
     db.products.forEach(function(p){
+      if(String(p.name||'').trim().toUpperCase().startsWith('SP'))p.purchaseType='sample';
+      else p.purchaseType='normal';
       if(!p.purchaseType){
         var matches=db.purchases.filter(function(inv){return (inv.items||[]).some(function(it){return String(it.name||'').toLowerCase()===String(p.name||'').toLowerCase();});});
         if(matches.length){
