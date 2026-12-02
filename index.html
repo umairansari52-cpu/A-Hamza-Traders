@@ -587,6 +587,8 @@ grid-template-columns:repeat(2,minmax(0,1fr))!important;
 .product-suggestions{position:absolute;left:0;right:0;top:100%;z-index:10050;max-height:220px;overflow-y:auto;background:#fff;border:1px solid #8daec7;border-radius:0 0 9px 9px;box-shadow:0 5px 14px #123b5d30;display:none}
 .product-suggestions.show{display:block}
 .product-auto-host,.itemrow,.sample-row{overflow:visible!important}
+.product-auto-host,.itemrow,.sample-row,.sample-row>div,.card,.tab{overflow:visible!important}
+.product-suggestions.show{display:block!important;position:absolute!important;left:0!important;right:0!important;top:100%!important;max-height:260px!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
 .product-suggestions{max-height:280px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
 .product-suggestion{display:block;width:100%;padding:10px 12px;text-align:left;border:0;border-bottom:1px solid #e6edf3;background:#fff;color:#173b56;font:inherit;font-size:14px;border-radius:0}
 .product-suggestion:active,.product-suggestion:hover{background:#e8f3ff}
@@ -654,7 +656,7 @@ function productInputChanged(input){
  const q=(input.value||'').trim().toLocaleLowerCase();
  const sampleInput=input.matches('.ss-product,.sp-product')||(input.id==='prName'&&document.getElementById('prType')?.value==='sample');
  const normalInput=input.matches('.item-product')||(input.id==='prName'&&document.getElementById('prType')?.value!=='sample');
- const all=(db.products||[]).filter(p=>p&&p.name).filter(p=>{const isSample=p.purchaseType==='sample'||String(p.name).trim().toUpperCase().startsWith('SP');return sampleInput?isSample:(normalInput?!isSample:true);}).map(p=>({name:String(p.name),code:String(p.code||p.productCode||'')}));
+ const all=(db.products||[]).filter(p=>p&&p.name).filter(p=>{const type=String(p.purchaseType||'').toLowerCase();const name=String(p.name||'').trim().toUpperCase();const inSamplePurchase=(db.purchases||[]).some(inv=>{const k=String(inv.kind||'').toLowerCase();return (k==='samplepurchase'||k==='sample')&&(inv.items||[]).some(it=>String(it.name||'').trim().toLowerCase()===String(p.name||'').trim().toLowerCase());});const isSample=type==='sample'||type==='samplepurchase'||name.indexOf('SP')===0||inSamplePurchase;return sampleInput?isSample:(normalInput?!isSample:true);}).map(p=>({name:String(p.name),code:String(p.code||p.productCode||'')}));
  const matches=q?all.filter(p=>p.name.toLocaleLowerCase().startsWith(q)||p.code.toLocaleLowerCase().startsWith(q)).concat(all.filter(p=>!(p.name.toLocaleLowerCase().startsWith(q)||p.code.toLocaleLowerCase().startsWith(q))&&(p.name.toLocaleLowerCase().includes(q)||p.code.toLocaleLowerCase().includes(q)))):all;
  const seen=new Set(),unique=matches.filter(p=>{const k=p.name.toLocaleLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).slice(0,40);
  box.innerHTML=unique.length?unique.map(p=>'<button type="button" class="product-suggestion" data-product-name="'+esc(p.name)+'">'+(p.code?'<b>'+esc(p.code)+'</b> — ':'')+esc(p.name)+'</button>').join(''):'<div class="product-suggestion" style="color:#7b8792">کوئی پروڈکٹ نہیں ملی</div>';
@@ -2992,17 +2994,10 @@ width:100%!important;
     var unique=[]; names.forEach(function(n){n=String(n).trim().replace(/\s+/g,' ');if(n&&!unique.some(function(x){return x.toLowerCase()===n.toLowerCase();}))unique.push(n);});
     db.suppliers=unique.map(function(n,i){var old=(db.suppliers||[]).find(function(x){return supplierName(x).toLowerCase()===n.toLowerCase();});var obj=old&&typeof old==='object'?old:{name:n};obj.name=n;if(!obj.code)obj.code=pad(i+1);return obj;});
     db.products.forEach(function(p){
-      if(String(p.name||'').trim().toUpperCase().startsWith('SP'))p.purchaseType='sample';
-      else p.purchaseType='normal';
-      if(!p.purchaseType){
-        var matches=db.purchases.filter(function(inv){return (inv.items||[]).some(function(it){return String(it.name||'').toLowerCase()===String(p.name||'').toLowerCase();});});
-        if(matches.length){
-          matches.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
-          var k=String(matches[0].kind||'').toLowerCase();
-          p.purchaseType=(k==='samplepurchase'||k==='sample')?'sample':'normal';
-        }else p.purchaseType='normal';
-      }
-      if(!p.purchaseType)p.purchaseType='normal';
+      var nm=String(p.name||'').trim().toUpperCase();
+      var pt=String(p.purchaseType||'').toLowerCase();
+      var wasSamplePurchase=db.purchases.some(function(inv){var k=String(inv.kind||'').toLowerCase();return (k==='samplepurchase'||k==='sample')&&(inv.items||[]).some(function(it){return String(it.name||'').trim().toLowerCase()===String(p.name||'').trim().toLowerCase();});});
+      p.purchaseType=(nm.indexOf('SP')===0||pt==='sample'||pt==='samplepurchase'||wasSamplePurchase)?'sample':'normal';
     });
     ['normal','sample'].forEach(function(t){
       var n=0;db.products.filter(function(p){return p.purchaseType===t;}).forEach(function(p){if(!p.code)p.code=pad(++n);else n=Math.max(n,parseInt(p.code,10)||0);});
