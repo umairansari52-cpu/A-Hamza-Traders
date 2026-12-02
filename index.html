@@ -2417,8 +2417,16 @@ function printInvoiceWiseProfit(){
  let normalTable=document.getElementById('profitInvoiceRows').closest('table').cloneNode(true);
  let sampleTable=document.getElementById('sampleProfitRows')?.closest('table')?.cloneNode(true);
  // Remove interactive controls if any; keep invoice/customer/cost/profit details.
- normalTable.querySelectorAll('button').forEach(b=>b.remove());
- if(sampleTable)sampleTable.querySelectorAll('button').forEach(b=>b.remove());
+ function removeAutoCodeColumns(table){
+  if(!table)return;
+  const head=table.tHead&&table.tHead.rows[0];
+  if(!head)return;
+  const indexes=[...head.cells].map((cell,index)=>cell.dataset.ahtCodeColumn==='1'?index:-1).filter(index=>index>=0).sort((a,b)=>b-a);
+  indexes.forEach(index=>[...table.rows].forEach(row=>{if(row.cells[index])row.deleteCell(index)}));
+  table.querySelectorAll('button').forEach(b=>b.remove());
+ }
+ removeAutoCodeColumns(normalTable);
+ removeAutoCodeColumns(sampleTable);
  openPrintPage('Profit Summary',
  '<p class="aht-profit-dates">Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p>'+
  summary+
