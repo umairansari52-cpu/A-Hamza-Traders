@@ -1572,36 +1572,7 @@ function printAllSupplierLedger(){
  };
 })();
 </script>
-<script>
-/* AHT_REPORT_CODE_LABELS_V1 */
-(function(){
- var reportIds=['reports','detailReports','salesPurchaseReports','productDetails','productsLedger','businessReports','orderBookingReports','ledger','supplierLedger','customers','customerReturn','debitCredit','adjustment','expenses'];
- function decorate(){
-  if(!window.db)return;
-  var products=db.products||[],customers=db.customers||[];
-  reportIds.forEach(function(id){
-   var root=document.getElementById(id);if(!root)return;
-   root.querySelectorAll('td').forEach(function(cell){
-    if(cell.dataset.ahtCodeLabel==='1')return;
-    var raw=(cell.textContent||'').trim();if(!raw)return;
-    var p=products.find(function(x){return String(x.name||'').trim().toLowerCase()===raw.toLowerCase();});
-    if(p){cell.textContent=(p.code||'')+' - '+raw;cell.dataset.ahtCodeLabel='1';return;}
-    var c=customers.find(function(x){return String(x.name||'').trim().toLowerCase()===raw.toLowerCase();});
-    if(c){cell.textContent=(c.code||'')+' - '+raw;cell.dataset.ahtCodeLabel='1';}
-   });
-  });
- }
- var queued=false;
- function schedule(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;decorate();});}
- function start(){
-  schedule();
-  var observer=new MutationObserver(schedule);
-  reportIds.forEach(function(id){var el=document.getElementById(id);if(el)observer.observe(el,{childList:true,subtree:true});});
-  setInterval(schedule,2500);
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
-})();
-</script>
+
 </body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},500);
 }
 function getSupplierLedgerTransactions(name){
