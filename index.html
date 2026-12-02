@@ -3287,7 +3287,8 @@ width:100%!important;
   var products=byId('dummyProductList');
   products.innerHTML=(db.products||[]).map(function(p){return '<option value="'+esc((p.code||'')+' - '+p.name)+'"></option>';}).join('');
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+ function bootDummyInvoice(){setup();if(!window.ahtDummyInvoiceObserver){window.ahtDummyInvoiceObserver=new MutationObserver(function(){if(document.getElementById('reports')&&!document.getElementById('diOpen'))setup();});window.ahtDummyInvoiceObserver.observe(document.body,{childList:true,subtree:true});} }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootDummyInvoice);else bootDummyInvoice();
 })();
 </script>
 <script>
