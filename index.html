@@ -3213,5 +3213,84 @@ width:100%!important;
 })();
 
 </script>
+
+<script>
+/* AHT_DUMMY_INVOICE_V1: non-posting quotation / dummy invoice */
+(function(){
+ function byId(id){return document.getElementById(id)}
+ function productFrom(v){
+  var q=String(v||'').trim().toLowerCase();
+  var m=q.match(/^(\\d{4})\\s*[-|:]\\s*(.+)$/);
+  return (db.products||[]).find(function(p){return String(p.name||'').toLowerCase()===q||String(p.code||'')===q||(m&&String(p.code||'')===m[1]);})||null;
+ }
+ function customerFrom(v){
+  var q=String(v||'').trim().toLowerCase(),m=q.match(/^(\\d{4})\\s*[-|:]\\s*(.+)$/);
+  return (db.customers||[]).find(function(c){return String(c.name||'').toLowerCase()===q||String(c.code||'')===q||(m&&String(c.code||'')===m[1]);})||null;
+ }
+ function latestTP(p){
+  var batches=(db.batches||[]).filter(function(b){return String(b.productId)===String(p.id)||(String(b.productName||'').toLowerCase()===String(p.name||'').toLowerCase());});
+  batches.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
+  var b=batches.find(function(x){return (+x.tp||0)>0;});
+  return b?+b.tp:(+p.price||+p.cost||0);
+ }
+ function addRow(){
+  var box=byId('dummyInvoiceRows');if(!box)return;
+  var row=document.createElement('div');row.className='itemrow dummy-invoice-row';
+  row.innerHTML='<div><label>Product</label><input class="di-product" list="dummyProductList" placeholder="Product code or name" autocomplete="off"></div><div><label>T.P. Rate (Rs)</label><input class="di-rate" type="number" readonly></div><div><label>Quantity</label><input class="di-qty" type="number" min="0.01" step="0.01" value="1"></div><div><label>Discount %</label><input class="di-disc" type="number" min="0" max="100" step="0.01" value="0"></div><div><label>Net Amount (Rs)</label><input class="di-net" readonly value="0.00"></div><button type="button" class="danger" aria-label="Remove item">×</button>';
+  box.appendChild(row);
+  row.querySelector('.di-product').addEventListener('input',function(){var p=productFrom(this.value);if(p){this.dataset.product=p.name;row.querySelector('.di-rate').value=latestTP(p).toFixed(2);}else{delete this.dataset.product;row.querySelector('.di-rate').value='';}calc();});
+  row.querySelector('.di-product').addEventListener('change',function(){var p=productFrom(this.value);if(p){this.value=p.name;this.dataset.product=p.name;row.querySelector('.di-rate').value=latestTP(p).toFixed(2);}calc();});
+  row.querySelector('.di-qty').addEventListener('input',calc);
+  row.querySelector('.di-disc').addEventListener('input',calc);
+  row.querySelector('button').addEventListener('click',function(){row.remove();calc();});
+ }
+ function calc(){
+  var subtotal=0,total=0;
+  document.querySelectorAll('#dummyInvoiceRows .dummy-invoice-row').forEach(function(row){
+   var rate=+row.querySelector('.di-rate').value||0,qty=+row.querySelector('.di-qty').value||0,disc=Math.min(100,Math.max(0,+row.querySelector('.di-disc').value||0));
+   var gross=rate*qty,net=gross-(gross*disc/100);subtotal+=gross;total+=net;row.querySelector('.di-net').value=money(net);
+  });
+  if(byId('dummyInvoiceSubtotal'))byId('dummyInvoiceSubtotal').textContent=money(subtotal);
+  if(byId('dummyInvoiceTotal'))byId('dummyInvoiceTotal').textContent=money(total);
+ }
+ function openForm(){
+  var card=byId('dummyInvoiceCard');if(!card)return;
+  card.style.display='block';card.scrollIntoView({behavior:'smooth',block:'start'});
+  if(!byId('dummyInvoiceRows').children.length)addRow();
+ }
+ function preview(){
+  var raw=byId('diCustomer').value,c=customerFrom(raw);
+  if(!c){alert('Pehle customer list se customer select karein.');return;}
+  var rows=[],valid=true,subtotal=0,total=0;
+  document.querySelectorAll('#dummyInvoiceRows .dummy-invoice-row').forEach(function(row){
+   var p=productFrom(row.querySelector('.di-product').value),qty=+row.querySelector('.di-qty').value||0,rate=+row.querySelector('.di-rate').value||0,disc=Math.min(100,Math.max(0,+row.querySelector('.di-disc').value||0));
+   if(!p||qty<=0||rate<0){valid=false;return;}
+   var gross=qty*rate,net=gross-(gross*disc/100);subtotal+=gross;total+=net;
+   rows.push('<tr><td>'+esc(p.code||'')+'</td><td>'+esc(p.name)+'</td><td>'+money(qty)+'</td><td>'+money(rate)+'</td><td>'+money(disc)+'%</td><td>'+money(net)+'</td></tr>');
+  });
+  if(!valid||!rows.length){alert('Har row mein valid product aur quantity enter karein.');return;}
+  var date=byId('diDate').value||today(),note=byId('diNote').value.trim();
+  var content='<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><b>Customer:</b> '+esc(c.name)+'<br><b>Customer Code:</b> '+esc(c.code||'')+'<br><b>Phone:</b> '+esc(c.phone||'')+'</div><div><b>Date:</b> '+esc(date)+'<br><b>Invoice:</b> DUMMY</div></div><table><thead><tr><th>Code</th><th>Product</th><th>Quantity</th><th>T.P. Rate</th><th>Discount</th><th>Net Amount</th></tr></thead><tbody>'+rows.join('')+'</tbody><tfoot><tr><th colspan="5" style="text-align:right">Subtotal</th><th>'+money(subtotal)+'</th></tr><tr><th colspan="5" style="text-align:right">Net Total</th><th>'+money(total)+'</th></tr></tfoot></table>'+(note?'<p><b>Remarks:</b> '+esc(note)+'</p>':'')+'<p style="margin-top:28px;text-align:center;font-weight:bold">DUMMY INVOICE — NOT A SAVED SALE</p>';
+  showPrintPreview('Dummy Invoice',content);
+ }
+ function setup(){
+  var reports=byId('reports');if(!reports||byId('dummyInvoiceCard'))return;
+  var card=document.createElement('div');card.className='card';card.id='dummyInvoiceCard';card.style.display='none';
+  card.innerHTML='<h3>Dummy Invoice</h3><div class="grid"><div><label>Customer</label><input id="diCustomer" list="customerList" placeholder="Search customer code or name" autocomplete="off"></div><div><label>Date</label><input id="diDate" type="date" value="'+today()+'"></div><div><label>Remarks</label><input id="diNote" placeholder="Optional remarks"></div></div><datalist id="dummyProductList"></datalist><h4>Products</h4><div id="dummyInvoiceRows"></div><div class="actions no-print"><button type="button" class="secondary" id="diAddRow">+ Add Product</button><button type="button" class="primary" id="diPreview">Print Preview</button><button type="button" class="secondary" id="diClose">Close</button></div><div class="total">Subtotal: Rs <b id="dummyInvoiceSubtotal">0.00</b><br><strong>Net Total: Rs <span id="dummyInvoiceTotal">0.00</span></strong></div><p class="muted">یہ ڈمی انوائس صرف پرنٹ/پری ویو کے لیے ہے۔ اس سے سیلز، اسٹاک، کسٹمر لیجر یا منافع تبدیل نہیں ہوگا۔</p>';
+  reports.insertBefore(card,reports.firstChild);
+  var launch=document.createElement('div');launch.className='card';launch.innerHTML='<h3>Dummy Invoice</h3><p class="muted">Customer اور Products خود منتخب کریں، T.P. خود آئے گا۔ Quantity اور Discount آپ درج کریں۔</p><button type="button" class="primary" id="diOpen">＋ Dummy Invoice بنائیں</button>';
+  reports.insertBefore(launch,reports.firstChild);
+  byId('diOpen').addEventListener('click',openForm);
+  byId('diAddRow').addEventListener('click',addRow);
+  byId('diPreview').addEventListener('click',preview);
+  byId('diClose').addEventListener('click',function(){card.style.display='none';});
+  var customer=byId('diCustomer');
+  customer.addEventListener('change',function(){var c=customerFrom(customer.value);if(c)customer.value=c.name;});
+  var products=byId('dummyProductList');
+  products.innerHTML=(db.products||[]).map(function(p){return '<option value="'+esc((p.code||'')+' - '+p.name)+'"></option>';}).join('');
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
+</script>
 </body>
 </html>
