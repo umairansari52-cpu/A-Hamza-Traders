@@ -3224,8 +3224,20 @@ width:100%!important;
   })||null;
  }
  function customerFrom(v){
-  var q=String(v||'').trim().toLowerCase(),m=q.match(/^(\\d{4})\\s*[-|:]\\s*(.+)$/);
-  return (db.customers||[]).find(function(c){return String(c.name||'').toLowerCase()===q||String(c.code||'')===q||(m&&String(c.code||'')===m[1]);})||null;
+  var q=String(v||'').trim().toLowerCase();
+  if(!q)return null;
+  var list=db.customers||[];
+  var exact=list.find(function(c){return String(c.name||'').trim().toLowerCase()===q||String(c.code||'').trim().toLowerCase()===q;});
+  if(exact)return exact;
+  var parts=q.match(/^(.+?)\s*[-|:]\s*(.+)$/);
+  if(parts){
+   var code=parts[1].trim(),name=parts[2].trim();
+   var byCode=list.find(function(c){return String(c.code||'').trim().toLowerCase()===code;});
+   if(byCode)return byCode;
+   var byName=list.find(function(c){return String(c.name||'').trim().toLowerCase()===name;});
+   if(byName)return byName;
+  }
+  return list.find(function(c){return q.endsWith(' - '+String(c.name||'').trim().toLowerCase());})||null;
  }
  function latestTP(p){
   var same=function(x){return String(x.productId||'')===String(p.id||'')||String(x.productName||x.name||'').trim().toLowerCase()===String(p.name||'').trim().toLowerCase()||String(x.name||'').trim().toLowerCase()===String(p.name||'').trim().toLowerCase();};
@@ -3293,7 +3305,8 @@ width:100%!important;
   byId('diPreview').addEventListener('click',preview);
   byId('diClose').addEventListener('click',function(){card.style.display='none';});
   var customer=byId('diCustomer');
-  customer.addEventListener('change',function(){var c=customerFrom(customer.value);if(c)customer.value=c.name;});
+  customer.addEventListener('input',function(){var c=customerFrom(customer.value);if(c)customer.dataset.customerId=String(c.id||'');else delete customer.dataset.customerId;});
+  customer.addEventListener('change',function(){var c=customerFrom(customer.value);if(c){customer.value=c.name;customer.dataset.customerId=String(c.id||'');}});
   var products=byId('dummyProductList');
   products.innerHTML=(db.products||[]).map(function(p){return '<option value="'+esc((p.code||'')+' - '+p.name)+'"></option><option value="'+esc(p.name)+'"></option><option value="'+esc(p.code||'')+'"></option>';}).join('');
  }
