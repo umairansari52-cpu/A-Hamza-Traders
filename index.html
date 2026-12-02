@@ -2406,32 +2406,47 @@ function renderReports(){
 }
 function printInvoiceWiseProfit(){
  renderReports();
- let from=document.getElementById('rFrom').value||'All';
- let to=document.getElementById('rTo').value||'All';
+ let from=document.getElementById('rFrom').value||'0000';
+ let to=document.getElementById('rTo').value||'9999';
+ let isSample=x=>/sample/i.test(String(x.kind||''))||!!x.sampleType||!!x.isSample||x.type==='sample';
+ let expenses=(db.expenses||[]).filter(x=>x.date>=from&&x.date<=to);
+ let sales=(db.sales||[]).filter(x=>x.date>=from&&x.date<=to);
+ let normal=sales.filter(x=>!isSample(x));
+ let samples=sales.filter(isSample);
+ let totalNormalSales=0,totalNormalExpense=0,totalNormalCost=0,totalNormalProfit=0;
+ let normalRows=normal.slice().reverse().map(x=>{
+  let sale=netSaleAmount(x),cost=netSaleCost(x);
+  let exp=expenses.filter(y=>String(y.saleNo||'')===String(x.no||'')).reduce((a,y)=>a+(+y.amount||0),0);
+  let profit=sale-cost-exp;
+  totalNormalSales+=sale;totalNormalExpense+=exp;totalNormalCost+=cost;totalNormalProfit+=profit;
+  return '<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.no||'')+'</td><td>'+esc(x.customer||'')+'</td><td>'+money(sale)+'</td><td>'+money(exp)+'</td><td>'+money(cost)+'</td><td>'+money(profit)+'</td></tr>';
+ }).join('');
+ let totalSampleSales=0,totalSampleExpense=0,totalSampleCost=0,totalSampleProfit=0;
+ let sampleRows=samples.slice().reverse().map(x=>{
+  let sale=netSaleAmount(x),cost=netSaleCost(x);
+  let exp=expenses.filter(y=>String(y.saleNo||'')===String(x.no||'')).reduce((a,y)=>a+(+y.amount||0),0);
+  let profit=sale-cost-exp;
+  totalSampleSales+=sale;totalSampleExpense+=exp;totalSampleCost+=cost;totalSampleProfit+=profit;
+  return '<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.no||'')+'</td><td>'+esc(x.customer||'Cash Customer')+'</td><td>'+money(sale)+'</td><td>'+money(exp)+'</td><td>'+money(cost)+'</td><td>'+money(profit)+'</td></tr>';
+ }).join('');
+ let totalExpenses=expenses.reduce((a,x)=>a+(+x.amount||0),0);
+ let normalProfit=normal.reduce((a,x)=>a+netSaleAmount(x)-netSaleCost(x),0);
+ let sampleProfit=samples.reduce((a,x)=>a+netSaleAmount(x)-netSaleCost(x),0);
+ let netProfit=normalProfit+sampleProfit-totalExpenses;
  let summary='<div class="aht-profit-summary-only"><table><tbody>'+
- '<tr><th>Normal Profit</th><td>'+esc(document.getElementById('rProfit').textContent)+'</td></tr>'+
- '<tr><th>Sample Profit</th><td>'+esc(document.getElementById('rSampleProfit').textContent)+'</td></tr>'+
- '<tr><th>Expense Amount</th><td>'+esc(document.getElementById('rExpenses').textContent)+'</td></tr>'+
- '<tr><th>Total Net Profit</th><td><b>'+esc(document.getElementById('rTotalProfit').textContent)+'</b></td></tr>'+
+ '<tr><th>Normal Profit</th><td>Rs '+money(normalProfit)+'</td></tr>'+
+ '<tr><th>Sample Profit</th><td>Rs '+money(sampleProfit)+'</td></tr>'+
+ '<tr><th>Expense Amount</th><td>Rs '+money(totalExpenses)+'</td></tr>'+
+ '<tr><th>Total Net Profit</th><td><b>Rs '+money(netProfit)+'</b></td></tr>'+
  '</tbody></table></div>';
- let normalTable=document.getElementById('profitInvoiceRows').closest('table').cloneNode(true);
- let sampleTable=document.getElementById('sampleProfitRows')?.closest('table')?.cloneNode(true);
- // Remove interactive controls if any; keep invoice/customer/cost/profit details.
- function removeAutoCodeColumns(table){
-  if(!table)return;
-  const head=table.tHead&&table.tHead.rows[0];
-  if(!head)return;
-  const indexes=[...head.cells].map((cell,index)=>cell.dataset.ahtCodeColumn==='1'?index:-1).filter(index=>index>=0).sort((a,b)=>b-a);
-  indexes.forEach(index=>[...table.rows].forEach(row=>{if(row.cells[index])row.deleteCell(index)}));
-  table.querySelectorAll('button').forEach(b=>b.remove());
- }
- removeAutoCodeColumns(normalTable);
- removeAutoCodeColumns(sampleTable);
+ let headers='<thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Sales</th><th>Invoice Expense</th><th>Purchase</th><th>Profit</th></tr></thead>';
+ let normalTable='<table>'+headers+'<tbody>'+(normalRows||'<tr><td colspan="7">No normal sales history</td></tr>')+'</tbody><tfoot><tr><th colspan="3">Total</th><th>'+money(totalNormalSales)+'</th><th>'+money(totalNormalExpense)+'</th><th>'+money(totalNormalCost)+'</th><th>'+money(totalNormalProfit)+'</th></tr></tfoot></table>';
+ let sampleTable='<table>'+headers+'<tbody>'+(sampleRows||'<tr><td colspan="7">No sample sales history</td></tr>')+'</tbody><tfoot><tr><th colspan="3">Total</th><th>'+money(totalSampleSales)+'</th><th>'+money(totalSampleExpense)+'</th><th>'+money(totalSampleCost)+'</th><th>'+money(totalSampleProfit)+'</th></tr></tfoot></table>';
  openPrintPage('Profit Summary',
- '<p class="aht-profit-dates">Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p>'+
+ '<p class="aht-profit-dates">Date From: '+esc(document.getElementById('rFrom').value||'All')+' &nbsp; Date To: '+esc(document.getElementById('rTo').value||'All')+'</p>'+
  summary+
- '<h3 class="aht-profit-detail-heading">Normal Sales / Purchase Cost Details</h3><div class="aht-profit-detail-table">'+normalTable.outerHTML+'</div>'+
- '<h3 class="aht-profit-detail-heading">Sample Sales / Purchase Cost Details</h3><div class="aht-profit-detail-table">'+(sampleTable?sampleTable.outerHTML:'<p>No sample profit history</p>')+'</div>');
+ '<h3 class="aht-profit-detail-heading">Normal Sales / Purchase Cost Details</h3><div class="aht-profit-detail-table">'+normalTable+'</div>'+
+ '<h3 class="aht-profit-detail-heading">Sample Sales / Purchase Cost Details</h3><div class="aht-profit-detail-table">'+sampleTable+'</div>');
 }
 function addExpense(){let date=document.getElementById('eDate').value||today(),category=document.getElementById('eCategory').value.trim(),description=document.getElementById('eDescription').value.trim(),amount=+document.getElementById('eAmount').value,saleNo=document.getElementById('eInvoice').value||'';if(!category||amount<=0){alert('Expense category and valid amount are required.');return}db.expenses.push({id:Date.now()+Math.random(),date,category,description,amount,saleNo});document.getElementById('eCategory').value='';document.getElementById('eDescription').value='';document.getElementById('eAmount').value='';document.getElementById('eInvoice').value='';save();alert('Expense saved.')}
 function addAdjustmentRow(){
