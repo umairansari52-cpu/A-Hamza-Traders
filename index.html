@@ -637,6 +637,22 @@ grid-template-columns:repeat(2,minmax(0,1fr))!important;
 .history-shortcut h2,.history-shortcut h3{margin:0}
 .history-shortcut button{min-height:42px;white-space:normal}
 
+
+/* Profit Summary print layout only */
+#ahtPrintPreview.aht-profit-print{page:ahtprofit}
+@page ahtprofit{size:A4 landscape;margin:9mm}
+@media print{
+#ahtPrintPreview.aht-profit-print .aht-print-paper{width:100%!important;max-width:none!important;padding:0!important;font-size:9px!important}
+#ahtPrintPreview.aht-profit-print h1{font-size:19px!important}
+#ahtPrintPreview.aht-profit-print h2{font-size:15px!important;margin-bottom:10px!important}
+#ahtPrintPreview.aht-profit-print h3{font-size:12px!important;margin:10px 0 4px!important}
+#ahtPrintPreview.aht-profit-print table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:8px!important;margin-top:7px!important}
+#ahtPrintPreview.aht-profit-print th,#ahtPrintPreview.aht-profit-print td{padding:4px 3px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.2!important}
+#ahtPrintPreview.aht-profit-print thead{display:table-header-group}
+#ahtPrintPreview.aht-profit-print tfoot{display:table-row-group}
+#ahtPrintPreview.aht-profit-print tr{break-inside:avoid;page-break-inside:avoid}
+}
+
 </style></head>
 <script>
 if ('serviceWorker' in navigator) {
@@ -1377,7 +1393,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementB
 if(db.debitCreditOpening!==0){let openingInput=document.getElementById('dcOpening');if(openingInput){openingInput.value=db.debitCreditOpening;openingInput.readOnly=true}}
 function showPrintPreview(title,content,invoiceData){
   let old=document.getElementById('ahtPrintPreview');if(old)old.remove();
-  let layer=document.createElement('div');layer.id='ahtPrintPreview';
+  let layer=document.createElement('div');layer.id='ahtPrintPreview';if(String(title||'').toLowerCase().includes('profit summary'))layer.classList.add('aht-profit-print');
   layer.innerHTML=`<div class="aht-print-toolbar no-print"><b>${esc(title)}</b><div><button type="button" id="ahtPrintNow">پرنٹ / PDF</button>${invoiceData?'<button type="button" id="ahtDownloadPdf">PDF ڈاؤن لوڈ</button>':''}<button type="button" id="ahtClosePreview">بند کریں</button></div></div><article class="aht-print-paper"><h1>A.HAMZA TRADERS</h1><h2>${esc(title)}</h2>${content}</article>`;
   document.body.appendChild(layer);
   layer.querySelector('#ahtPrintNow').onclick=()=>{try{window.print()}catch(e){alert('پرنٹ کھولنے میں مسئلہ آیا۔ براہِ کرم دوبارہ کوشش کریں۔')}};
