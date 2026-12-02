@@ -1618,21 +1618,22 @@ function printAllSupplierLedger(){
   };
   var oldAddCustomer=addCustomer;
   addCustomer=function(){
-    var el=document.getElementById('cName'),c=findCustomer(el.value);
+    var el=document.getElementById('cName'),raw=el.value,c=findCustomer(raw);
     if(c)el.value=c.name;
     oldAddCustomer();
+    c=findCustomer(raw);
     var codeBox=document.getElementById('cCode');
     if(codeBox&&c)codeBox.value=c.code||'';
   };
   var oldAddProduct=addProduct;
   addProduct=function(){
-    var input=document.getElementById('prName'),typeBox=document.getElementById('prType');
-    var type=typeBox?typeBox.value:'normal',p=findProduct(input.value,type),other=findProduct(input.value,null);
+    var input=document.getElementById('prName'),typeBox=document.getElementById('prType'),raw=input.value;
+    var type=typeBox?typeBox.value:'normal',p=findProduct(raw,type),other=findProduct(raw,null);
     if(other&&other.purchaseType!==type){alert('Yeh product doosri category mein mojood hai. Normal aur Sample products alag rakhein.');return;}
     if(p)input.value=p.name;
     oldAddProduct();
-    p=findProduct(input.value,type)||db.products.find(function(x){return x.purchaseType===type&&x.name.toLowerCase()===String(input.value).toLowerCase();});
-    if(p){p.purchaseType=type;if(!p.code)p.code=nextCode(db.products.filter(function(x){return x.purchaseType===type;}));save();}
+    p=p||db.products.find(function(x){return x.name.toLowerCase()===String(raw).toLowerCase();});
+    if(p){p.purchaseType=type;if(!p.code)p.code=nextCode(db.products.filter(function(x){return x.purchaseType===type;}));save();fillDatalists();renderProducts();}
   };
   var oldRowCalc=rowCalc;
   rowCalc=function(el,type){
@@ -1720,6 +1721,7 @@ function printAllSupplierLedger(){
       if(head&&head.children.length===5){var a=document.createElement('th');a.textContent='Code';head.insertBefore(a,head.firstChild);var t=document.createElement('th');t.textContent='Type';head.insertBefore(t,head.children[2]);}
       var rows=table.querySelectorAll('tbody tr');
       rows.forEach(function(row){var nameCell=row.children[0];if(!nameCell)return;var p=db.products.find(function(x){return x.name===nameCell.textContent;});if(!p)return;
+        if(p.purchaseType!==type){row.remove();return;}
         var c=document.createElement('td');c.textContent=p.code||'';row.insertBefore(c,row.firstChild);
         var ty=document.createElement('td');ty.textContent=p.purchaseType==='sample'?'Sample':'Normal';row.insertBefore(ty,row.children[2]);
       });
