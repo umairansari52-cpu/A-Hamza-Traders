@@ -1006,7 +1006,8 @@ startProductAutocomplete();
 <div id="adjustmentHistory"></div>
 </div>
 </section>
-<section id="customers" class="tab"><div class="card"><h2>Add Customer</h2><div class="grid"><div><label>Name</label><input id="cName"></div><div><label>Phone</label><input id="cPhone"></div><div><label>Address</label><input id="cAddress"></div></div><div class="actions"><button class="primary" onclick="addCustomer()">Save Customer</button></div></div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><div class="card" style="display:block;min-width:0"><h2>➕ Add Booker</h2><label>Booker Name</label><input id="newBookerName" placeholder="Enter booker name"><div class="actions"><button class="primary" onclick="addBookingName('booker')">Save Booker</button></div><h3>Booker List</h3><div id="bookerMasterList"></div></div><div class="card" style="display:block;min-width:0"><h2>➕ Add Supplier</h2><label>Supplier Name</label><input id="newOrderSupplierName" placeholder="Enter supplier name"><div class="actions"><button class="primary" onclick="addBookingName('supplier')">Save Supplier</button></div><h3>Supplier List</h3><div id="orderSupplierMasterList"></div></div></div><div class="card"><h3>Customer List — Debit / Credit / Balance</h3><label>Search Customer</label><input id="customerSearch" list="customerSearchList" placeholder="Customer ka naam likhein" oninput="renderCustomerList()" autocomplete="off"><datalist id="customerSearchList"></datalist><div class="actions no-print"><button class="primary" onclick="printAllCustomerLedger()">Print Total Customer Ledger / PDF</button></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Total Debit (Sales)</th><th>Total Credit (Payments)</th><th>Balance</th><th></th></tr></thead><tbody id="customerRows"></tbody><tfoot><tr><th colspan="2">Grand Total</th><th id="customerDebitTotal">0.00</th><th id="customerCreditTotal">0.00</th><th id="customerBalanceTotal">0.00</th><th></th></tr></tfoot></table></div></div><div class="card" id="combinedCustomerInvoiceCard">
+<section id="customers" class="tab"><div class="card"><h2>Add Customer</h2><div class="grid"><div><label>Name</label><input id="cName"></div><div><label>Phone</label><input id="cPhone"></div><div><label>Address</label><input id="cAddress"></div></div><div class="actions"><button class="primary" onclick="addCustomer()">Save Customer</button></div></div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><div class="card" style="display:block;min-width:0"><h2>➕ Add Booker</h2><label>Booker Name</label><input id="newBookerName" placeholder="Enter booker name"><div class="actions"><button class="primary" onclick="addBookingName('booker')">Save Booker</button></div><h3>Booker List</h3><div id="bookerMasterList"></div></div><div class="card" style="display:block;min-width:0"><h2>➕ Add Supplier</h2><label>Supplier Name</label><input id="newOrderSupplierName" placeholder="Enter supplier name"><div class="actions"><button class="primary" onclick="addBookingName('supplier')">Save Supplier</button></div><h3>Supplier List</h3><div id="orderSupplierMasterList"></div></div></div><div class="card"><h3>Customer List — Debit / Credit / Balance</h3><label>Search Customer</label><input id="customerSearch" list="customerSearchList" placeholder="Customer ka naam likhein" oninput="renderCustomerList()" autocomplete="off"><datalist id="customerSearchList"></datalist><div class="actions no-print"><button class="primary" onclick="printAllCustomerLedger()">Print Total Customer Ledger / PDF</button></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Total Debit (Sales)</th><th>Total Credit (Payments)</th><th>Balance</th><th></th></tr></thead><tbody id="customerRows"></tbody><tfoot><tr><th colspan="2">Grand Total</th><th id="customerDebitTotal">0.00</th><th id="customerCreditTotal">0.00</th><th id="customerBalanceTotal">0.00</th><th></th></tr></tfoot></table></div></div><div class="actions no-print" style="margin:10px 0"><button type="button" class="primary" id="ahtToggleCombinedStatement" aria-expanded="false" onclick="ahtToggleCombinedStatement()">Customer Invoice Detail / Statement کھولیں</button></div>
+<div class="card" id="combinedCustomerInvoiceCard" style="display:none">
 <h3>Combined Customer Invoice / Statement</h3>
 <p class="muted">ایک کسٹمر کی منتخب انوائسز ایک ہی پرنٹ شیٹ پر جمع کریں۔ اصل انوائسز اور کسٹمر لیجر تبدیل نہیں ہوں گے۔</p>
 <div class="grid">
@@ -3487,6 +3488,16 @@ width:100%!important;
 })();
 </script>
 <script>
+window.ahtToggleCombinedStatement=function(){
+ var card=document.getElementById('combinedCustomerInvoiceCard');
+ var btn=document.getElementById('ahtToggleCombinedStatement');
+ if(!card||!btn)return;
+ var opening=card.style.display==='none'||!card.style.display;
+ card.style.display=opening?'block':'none';
+ btn.setAttribute('aria-expanded',opening?'true':'false');
+ btn.textContent=opening?'Customer Invoice Detail / Statement بند کریں':'Customer Invoice Detail / Statement کھولیں';
+ if(opening&&window.ahtCCIRefresh)window.ahtCCIRefresh();
+};
 /* AHT_COMBINED_CUSTOMER_INVOICE_V1 */
 (function(){
 function el(id){return document.getElementById(id)}
