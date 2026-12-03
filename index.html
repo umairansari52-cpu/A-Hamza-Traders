@@ -1055,6 +1055,11 @@ startProductAutocomplete();
 </select>
 <div class="grid" style="margin-top:12px"><div><label>Date From</label><input type="date" id="ledgerFrom" onchange="renderLedger()"></div><div><label>Date To</label><input type="date" id="ledgerTo" onchange="renderLedger()"></div></div><div class="metric" id="ledgerBalance">Rs 0.00</div>
 <div class="muted">Outstanding Balance</div>
+<button type="button" class="primary no-print" id="ahtReceivedPaymentsBtn" style="margin-top:12px;width:100%" onclick="ahtShowReceivedPayments()">Received Payment</button>
+</div>
+<div class="card" id="ahtReceivedPaymentsPanel" style="display:none">
+<h3>Received Payments</h3>
+<div class="tablewrap" id="ahtReceivedPaymentsRows"></div>
 </div>
 
 <div class="card">
@@ -3529,6 +3534,28 @@ c.innerHTML='<option value="">کسٹمر منتخب کریں</option>'+(db.custo
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
+</script>
+
+<script>
+/* AHT_LEDGER_RECEIVED_PAYMENT_CHECK_V1 */
+window.ahtShowReceivedPayments=function(){
+  var customerSelect=document.getElementById('ledgerCustomer');
+  var customerId=customerSelect&&customerSelect.value;
+  var panel=document.getElementById('ahtReceivedPaymentsPanel');
+  var host=document.getElementById('ahtReceivedPaymentsRows');
+  if(!customerId){alert('Pehle upar se customer select karein.');if(panel)panel.style.display='none';return;}
+  var customer=(db.customers||[]).find(function(c){return String(c.id)===String(customerId);});
+  if(!customer){alert('Selected customer nahi mila.');return;}
+  var payments=(db.payments||[]).map(function(p,index){return {p:p,index:index};})
+    .filter(function(x){return String(x.p.customerId)===String(customerId);})
+    .sort(function(a,b){return String(a.p.date||'').localeCompare(String(b.p.date||''))||a.index-b.index;});
+  panel.style.display='block';
+  if(!payments.length){host.innerHTML='<p class="muted">Is customer ki koi Received Payment record nahi mili.</p>';return;}
+  host.innerHTML='<p><b>Customer:</b> '+esc(customer.name)+'</p><table><thead><tr><th>Check ✔</th><th>Date</th><th>Description</th><th>Received Amount (Rs)</th></tr></thead><tbody>'+
+    payments.map(function(x){return '<tr><td><input type="checkbox" aria-label="Select payment" style="width:20px;height:20px"></td><td>'+esc(x.p.date||'')+'</td><td>'+esc(x.p.note||'Payment received')+'</td><td>'+money(x.p.amount||0)+'</td></tr>';}).join('')+
+    '</tbody></table><p class="muted">✔ صرف نشان لگانے کے لیے ہے؛ اصل payment record میں کوئی تبدیلی نہیں ہوگی۔</p>';
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+};
 </script>
 </body>
 </html>
