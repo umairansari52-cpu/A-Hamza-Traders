@@ -1019,6 +1019,7 @@ startProductAutocomplete();
 </div>
 <div class="actions no-print"><button type="button" class="secondary" onclick="ahtCCISelectAll(true)">Select All</button><button type="button" class="secondary" onclick="ahtCCISelectAll(false)">Clear Selection</button><button type="button" class="primary" onclick="ahtCCIPrint()">Combined Print Preview</button></div>
 <div id="cciInvoiceList" class="tablewrap"></div>
+<h3 style="margin-top:12px">Received Payment Detail — منتخب ادائیگیاں</h3><div id="cciPaymentList" class="tablewrap"></div>
 <p class="muted">منتخب انوائسز کے ہر حصے کے نیچے الگ ٹوٹل اور آخر میں تمام انوائسز کا Grand Total آئے گا۔ وصول شدہ ادائیگیاں کسٹمر لیجر سے خود دکھائی جائیں گی۔</p>
 </div>
 </section>
@@ -3510,6 +3511,9 @@ var selected=c.value,customers=(db.customers||[]);c.innerHTML='<option value="">
 var id=c.value,prod=(el('cciProduct').value||'').trim().toLowerCase(),type=el('cciType').value;
 var sales=customerSales().filter(function(x){return inDates(x)&&(type==='all'||(type==='sample'?isSample(x):!isSample(x)))&&(!prod||(x.items||[]).some(function(it){return String(it.name||'').toLowerCase().includes(prod)}));}).sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''))||String(a.no||'').localeCompare(String(b.no||''));});
 el('cciInvoiceList').innerHTML=sales.length?'<table><thead><tr><th>Select</th><th>Invoice No.</th><th>Date</th><th>Type</th><th>Products</th><th>Invoice Total</th></tr></thead><tbody>'+sales.map(function(x){return '<tr><td><input class="cci-check" type="checkbox" value="'+esc(x.no)+'" checked style="width:auto"></td><td>'+esc(x.no||'-')+'</td><td>'+esc(x.date||'')+'</td><td>'+(isSample(x)?'Sample':'Normal')+'</td><td>'+((x.items||[]).length)+'</td><td>'+money(x.total)+'</td></tr>';}).join('')+'</tbody></table>':'<p class="muted">اس کسٹمر کے لیے ان شرائط کے مطابق کوئی انوائس نہیں ملی۔</p>';
+var payHost=el('cciPaymentList');
+var pay=(db.payments||[]).map(function(p,index){return {p:p,index:index};}).filter(function(x){return String(x.p.customerId)===String(id)&&inDates(x.p);}).sort(function(a,b){return String(a.p.date||'').localeCompare(String(b.p.date||''))||a.index-b.index;});
+payHost.innerHTML=pay.length?'<table><thead><tr><th>Check ✔</th><th>Date</th><th>Description</th><th>Amount (Rs)</th></tr></thead><tbody>'+pay.map(function(x){return '<tr><td><input class="cci-payment-check" type="checkbox" value="'+x.index+'" data-amount="'+esc(x.p.amount||0)+'" style="width:auto"></td><td>'+esc(x.p.date||'')+'</td><td>'+esc(x.p.note||'Payment received')+'</td><td>'+money(x.p.amount||0)+'</td></tr>';}).join('')+'</tbody></table>':'<p class="muted">اس کسٹمر کی کوئی Received Payment نہیں ملی۔</p>';
 };
 window.ahtCCISelectAll=function(v){document.querySelectorAll('#cciInvoiceList .cci-check').forEach(function(x){x.checked=!!v;});};
 window.ahtCCIPrint=function(){
@@ -3519,24 +3523,26 @@ var invoices=customerSales().filter(function(x){return chosen.includes(String(x.
 if(!invoices.length){alert('کم از کم ایک انوائس منتخب کریں۔');return;}
 var grand=0,rows='';
 invoices.forEach(function(inv){
-var lineGross=0,lineDiscount=0,lineNet=0;
+var lineDiscount=0,lineNet=0;
 var items=(inv.items||[]).filter(function(it){var p=(el('cciProduct').value||'').trim().toLowerCase();return !p||String(it.name||'').toLowerCase().includes(p);});
 if(!items.length)return;
 var itemRows=items.map(function(it){
 var qty=+it.qty||0,rate=+it.rate||0,gross=qty*rate,net=Number.isFinite(+it.net)?(+it.net):gross*(1-(+it.discount||0)/100),discount=Math.max(0,gross-net);
-lineGross+=gross;lineDiscount+=discount;lineNet+=net;
-return '<tr><td>'+esc(inv.no||'-')+'</td><td>'+esc(it.name||'')+'</td><td>'+money(qty)+'</td><td>'+money(rate)+'</td><td>'+money(discount)+' ('+money(it.discount||0)+'%)</td><td>'+money(net)+'</td></tr>';
+lineDiscount+=discount;lineNet+=net;
+return '<tr><td>'+esc(inv.no||'-')+'</td><td>'+esc(it.name||'')+'</td><td>'+money(qty)+'</td><td>'+money(rate)+'</td><td>'+money(discount)+'</td><td>'+money(net)+'</td></tr>';
 }).join('');
 var invoiceTotal=(el('cciProduct').value||'').trim()?lineNet:(+inv.total||lineNet);grand+=invoiceTotal;
-rows+='<tr><th colspan="6" style="text-align:left;background:#eaf2fa">Invoice: '+esc(inv.no||'-')+' &nbsp; | &nbsp; Date: '+esc(inv.date||'')+'</th></tr>'+itemRows+'<tr><th colspan="4" style="text-align:right">Invoice Items Total</th><th>'+money(lineDiscount)+'</th><th>'+money(lineNet)+'</th></tr><tr><th colspan="5" style="text-align:right">This Invoice Grand Total</th><th>'+money(invoiceTotal)+'</th></tr>';
+rows+='<tr><th colspan="6" style="text-align:left;background:#eaf2fa">Invoice: '+esc(inv.no||'-')+' | '+esc(inv.date||'')+'</th></tr>'+itemRows+'<tr><th colspan="4" style="text-align:right">Invoice Total</th><th>'+money(lineDiscount)+'</th><th>'+money(invoiceTotal)+'</th></tr>';
 });
 if(!rows){alert('منتخب پروڈکٹ کی تفصیل نہیں ملی۔');return;}
-var from=el('cciFrom').value,to=el('cciTo').value;
-var payments=(db.payments||[]).filter(function(p){return String(p.customerId)===String(id)&&(!from||String(p.date||'')>=from)&&(!to||String(p.date||'')<=to);}).sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''));});
-var received=payments.reduce(function(s,p){return s+(+p.amount||0);},0);
-var paymentRows=payments.map(function(p){return '<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.note||'Payment received')+'</td><td>'+money(p.amount)+'</td></tr>';}).join('')||'<tr><td colspan="3">کوئی وصول شدہ ادائیگی درج نہیں۔</td></tr>';
-var balance=grand-received;
-var content='<div style="display:flex;justify-content:space-between;flex-wrap:wrap"><div><b>Customer:</b> '+esc(c.name)+'<br><b>Phone:</b> '+esc(c.phone||'')+'</div><div><b>Date From:</b> '+esc(from||'All')+'<br><b>Date To:</b> '+esc(to||'All')+'</div></div><h3>Selected Invoice Details</h3><table border="1" cellpadding="5" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th>Invoice No.</th><th>Product</th><th>Quantity</th><th>Net Rate</th><th>Discount</th><th>Amount After Discount</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th colspan="5" style="text-align:right">All Selected Invoices — Grand Total</th><th>'+money(grand)+'</th></tr></tfoot></table><h3 style="margin-top:22px">Payments Received</h3><table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse"><thead><tr><th>Received Date</th><th>Description</th><th>Received Amount</th></tr></thead><tbody>'+paymentRows+'</tbody><tfoot><tr><th colspan="2">Total Received</th><th>'+money(received)+'</th></tr></tfoot></table><div style="margin-top:18px;text-align:right;line-height:2"><b>Total Receivable: Rs '+money(grand)+'</b><br><b>Total Received: Rs '+money(received)+'</b><br><h2>Remaining Balance: Rs '+money(balance)+'</h2></div><p style="font-size:10px;color:#555">نوٹ: وصول شدہ ادائیگیاں کسٹمر لیجر سے لی گئی ہیں؛ انہیں کسی مخصوص انوائس کے ساتھ تقسیم نہیں کیا گیا۔</p>';
+var checkedPayments=[].slice.call(document.querySelectorAll('#cciPaymentList .cci-payment-check:checked'));
+var received=checkedPayments.reduce(function(sum,node){return sum+(Number(node.dataset.amount)||0);},0);
+var paymentRows=checkedPayments.map(function(node){
+var p=(db.payments||[])[Number(node.value)];if(!p)return '';
+return '<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.note||'Payment received')+'</td><td style="text-align:right">'+money(p.amount)+'</td></tr>';
+}).join('')||'<tr><td colspan="3">کوئی Received Payment منتخب نہیں کی گئی۔</td></tr>';
+var balance=grand-received,from=el('cciFrom').value,to=el('cciTo').value;
+var content='<style>@page{size:A4 portrait;margin:5mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;font-size:8px;line-height:1.15;margin:0;color:#111}.aht-onepage{width:100%;font-size:8px}.aht-onepage h2{font-size:14px;margin:0 0 4px;text-align:center}.aht-onepage h3{font-size:9px;margin:6px 0 3px}.aht-onepage table{width:100%;border-collapse:collapse;font-size:7px;page-break-inside:avoid}.aht-onepage th,.aht-onepage td{border:1px solid #777;padding:2px 3px}.aht-onepage tr{page-break-inside:avoid}.aht-summary{text-align:right;font-size:9px;line-height:1.4;margin-top:5px;page-break-inside:avoid}</style><div class="aht-onepage"><h2>A.Hamza Traders — Customer Invoice Statement</h2><div><b>Customer:</b> '+esc(c.name)+' &nbsp; <b>Phone:</b> '+esc(c.phone||'')+' &nbsp; <b>Period:</b> '+esc(from||'All')+' to '+esc(to||'All')+'</div><h3>Selected Invoice & Product Details</h3><table><thead><tr><th>Invoice No.</th><th>Product</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th colspan="5" style="text-align:right">Selected Invoice Total</th><th>'+money(grand)+'</th></tr></tfoot></table><h3>Selected Received Payment Detail</h3><table><thead><tr><th>Date</th><th>Description</th><th>Received Amount (Rs)</th></tr></thead><tbody>'+paymentRows+'</tbody><tfoot><tr><th colspan="2" style="text-align:right">Selected Received Total</th><th style="text-align:right">'+money(received)+'</th></tr></tfoot></table><div class="aht-summary"><b>Total Invoice:</b> Rs '+money(grand)+'<br><b>Less: Selected Received Payments:</b> Rs '+money(received)+'<br><b>Remaining Balance:</b> Rs '+money(balance)+'</div></div>';
 showPrintPreview('Combined Customer Invoice / Statement',content);
 };
 function boot(){
