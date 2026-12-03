@@ -1615,7 +1615,7 @@ var qty=+it.qty||0,rate=+it.rate||0,gross=qty*rate,net=Number.isFinite(+it.net)?
 lineGross+=gross;lineDiscount+=discount;lineNet+=net;
 return '<tr><td>'+esc(inv.no||'-')+'</td><td>'+esc(it.name||'')+'</td><td>'+money(qty)+'</td><td>'+money(rate)+'</td><td>'+money(discount)+' ('+money(it.discount||0)+'%)</td><td>'+money(net)+'</td></tr>';
 }).join('');
-var invoiceTotal=+inv.total||lineNet;grand+=invoiceTotal;
+var invoiceTotal=(el('cciProduct').value||'').trim()?lineNet:(+inv.total||lineNet);grand+=invoiceTotal;
 rows+='<tr><th colspan="6" style="text-align:left;background:#eaf2fa">Invoice: '+esc(inv.no||'-')+' &nbsp; | &nbsp; Date: '+esc(inv.date||'')+'</th></tr>'+itemRows+'<tr><th colspan="4" style="text-align:right">Invoice Items Total</th><th>'+money(lineDiscount)+'</th><th>'+money(lineNet)+'</th></tr><tr><th colspan="5" style="text-align:right">This Invoice Grand Total</th><th>'+money(invoiceTotal)+'</th></tr>';
 });
 if(!rows){alert('منتخب پروڈکٹ کی تفصیل نہیں ملی۔');return;}
