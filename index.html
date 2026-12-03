@@ -1586,55 +1586,7 @@ function printAllSupplierLedger(){
  const from=document.getElementById('supplierLedgerFrom').value||'All',to=document.getElementById('supplierLedgerTo').value||'All';
  const w=window.open('','_blank');if(!w){alert('Browser popup allow karein');return}
  w.document.write('<html><head><title>All Suppliers Ledger</title><style>body{font-family:Arial;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:9px}th{background:#e8f1fb}</style></head><body><h2>A.Hamza Traders - All Suppliers Ledger</h2><p>Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p><table><thead><tr><th>Supplier</th><th>Total Purchase</th><th>Total Paid</th><th>Remaining Balance</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+money(tp)+'</th><th>'+money(td)+'</th><th>'+money(tb)+'</th></tr></tfoot></table></table>
-<script>
-/* AHT_COMBINED_CUSTOMER_INVOICE_V1 */
-(function(){
-function el(id){return document.getElementById(id)}
-function isSample(x){return String(x.kind||'').toLowerCase()==='samplesale'||!!x.sampleType||!!x.isSample||String(x.type||'').toLowerCase()==='sample'}
-function customerSales(){var id=el('cciCustomer').value;return (db.sales||[]).filter(function(x){return String(x.customerId)===String(id)})}
-function inDates(x){var from=el('cciFrom').value,to=el('cciTo').value;return (!from||String(x.date||'')>=from)&&(!to||String(x.date||'')<=to)}
-window.ahtCCIRefresh=function(){
-var c=el('cciCustomer');if(!c)return;
-var selected=c.value,customers=(db.customers||[]);c.innerHTML='<option value="">کسٹمر منتخب کریں</option>'+customers.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>';}).join('');if(customers.some(function(x){return String(x.id)===String(selected)}))c.value=selected;
-var id=c.value,prod=(el('cciProduct').value||'').trim().toLowerCase(),type=el('cciType').value;
-var sales=customerSales().filter(function(x){return inDates(x)&&(type==='all'||(type==='sample'?isSample(x):!isSample(x)))&&(!prod||(x.items||[]).some(function(it){return String(it.name||'').toLowerCase().includes(prod)}));}).sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''))||String(a.no||'').localeCompare(String(b.no||''));});
-el('cciInvoiceList').innerHTML=sales.length?'<table><thead><tr><th>Select</th><th>Invoice No.</th><th>Date</th><th>Type</th><th>Products</th><th>Invoice Total</th></tr></thead><tbody>'+sales.map(function(x){return '<tr><td><input class="cci-check" type="checkbox" value="'+esc(x.no)+'" checked style="width:auto"></td><td>'+esc(x.no||'-')+'</td><td>'+esc(x.date||'')+'</td><td>'+(isSample(x)?'Sample':'Normal')+'</td><td>'+((x.items||[]).length)+'</td><td>'+money(x.total)+'</td></tr>';}).join('')+'</tbody></table>':'<p class="muted">اس کسٹمر کے لیے ان شرائط کے مطابق کوئی انوائس نہیں ملی۔</p>';
-};
-window.ahtCCISelectAll=function(v){document.querySelectorAll('#cciInvoiceList .cci-check').forEach(function(x){x.checked=!!v;});};
-window.ahtCCIPrint=function(){
-var id=el('cciCustomer').value,c=(db.customers||[]).find(function(x){return String(x.id)===String(id)});if(!c){alert('پہلے کسٹمر منتخب کریں۔');return;}
-var chosen=[].slice.call(document.querySelectorAll('#cciInvoiceList .cci-check:checked')).map(function(x){return x.value;});
-var invoices=customerSales().filter(function(x){return chosen.includes(String(x.no));}).sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''))||String(a.no||'').localeCompare(String(b.no||''));});
-if(!invoices.length){alert('کم از کم ایک انوائس منتخب کریں۔');return;}
-var grand=0,rows='';
-invoices.forEach(function(inv){
-var lineGross=0,lineDiscount=0,lineNet=0;
-var items=(inv.items||[]).filter(function(it){var p=(el('cciProduct').value||'').trim().toLowerCase();return !p||String(it.name||'').toLowerCase().includes(p);});
-if(!items.length)return;
-var itemRows=items.map(function(it){
-var qty=+it.qty||0,rate=+it.rate||0,gross=qty*rate,net=Number.isFinite(+it.net)?(+it.net):gross*(1-(+it.discount||0)/100),discount=Math.max(0,gross-net);
-lineGross+=gross;lineDiscount+=discount;lineNet+=net;
-return '<tr><td>'+esc(inv.no||'-')+'</td><td>'+esc(it.name||'')+'</td><td>'+money(qty)+'</td><td>'+money(rate)+'</td><td>'+money(discount)+' ('+money(it.discount||0)+'%)</td><td>'+money(net)+'</td></tr>';
-}).join('');
-var invoiceTotal=(el('cciProduct').value||'').trim()?lineNet:(+inv.total||lineNet);grand+=invoiceTotal;
-rows+='<tr><th colspan="6" style="text-align:left;background:#eaf2fa">Invoice: '+esc(inv.no||'-')+' &nbsp; | &nbsp; Date: '+esc(inv.date||'')+'</th></tr>'+itemRows+'<tr><th colspan="4" style="text-align:right">Invoice Items Total</th><th>'+money(lineDiscount)+'</th><th>'+money(lineNet)+'</th></tr><tr><th colspan="5" style="text-align:right">This Invoice Grand Total</th><th>'+money(invoiceTotal)+'</th></tr>';
-});
-if(!rows){alert('منتخب پروڈکٹ کی تفصیل نہیں ملی۔');return;}
-var from=el('cciFrom').value,to=el('cciTo').value;
-var payments=(db.payments||[]).filter(function(p){return String(p.customerId)===String(id)&&(!from||String(p.date||'')>=from)&&(!to||String(p.date||'')<=to);}).sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''));});
-var received=payments.reduce(function(s,p){return s+(+p.amount||0);},0);
-var paymentRows=payments.map(function(p){return '<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.note||'Payment received')+'</td><td>'+money(p.amount)+'</td></tr>';}).join('')||'<tr><td colspan="3">کوئی وصول شدہ ادائیگی درج نہیں۔</td></tr>';
-var balance=grand-received;
-var content='<div style="display:flex;justify-content:space-between;flex-wrap:wrap"><div><b>Customer:</b> '+esc(c.name)+'<br><b>Phone:</b> '+esc(c.phone||'')+'</div><div><b>Date From:</b> '+esc(from||'All')+'<br><b>Date To:</b> '+esc(to||'All')+'</div></div><h3>Selected Invoice Details</h3><table border="1" cellpadding="5" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th>Invoice No.</th><th>Product</th><th>Quantity</th><th>Net Rate</th><th>Discount</th><th>Amount After Discount</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th colspan="5" style="text-align:right">All Selected Invoices — Grand Total</th><th>'+money(grand)+'</th></tr></tfoot></table><h3 style="margin-top:22px">Payments Received</h3><table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse"><thead><tr><th>Received Date</th><th>Description</th><th>Received Amount</th></tr></thead><tbody>'+paymentRows+'</tbody><tfoot><tr><th colspan="2">Total Received</th><th>'+money(received)+'</th></tr></tfoot></table><div style="margin-top:18px;text-align:right;line-height:2"><b>Total Receivable: Rs '+money(grand)+'</b><br><b>Total Received: Rs '+money(received)+'</b><br><h2>Remaining Balance: Rs '+money(balance)+'</h2></div><p style="font-size:10px;color:#555">نوٹ: وصول شدہ ادائیگیاں کسٹمر لیجر سے لی گئی ہیں؛ انہیں کسی مخصوص انوائس کے ساتھ تقسیم نہیں کیا گیا۔</p>';
-showPrintPreview('Combined Customer Invoice / Statement',content);
-};
-function boot(){
-var c=el('cciCustomer');if(!c||c.dataset.ready)return;c.dataset.ready='1';
-c.innerHTML='<option value="">کسٹمر منتخب کریں</option>'+(db.customers||[]).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>';}).join('');
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-})();
-</script>
+
 
 </body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},500);
 }
@@ -3530,6 +3482,55 @@ width:100%!important;
   el('ahtCloudOut').onclick=async()=>{if(client){await client.auth.signOut();status('Cloud se sign out ho gaye.')}};
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
+</script>
+<script>
+/* AHT_COMBINED_CUSTOMER_INVOICE_V1 */
+(function(){
+function el(id){return document.getElementById(id)}
+function isSample(x){return String(x.kind||'').toLowerCase()==='samplesale'||!!x.sampleType||!!x.isSample||String(x.type||'').toLowerCase()==='sample'}
+function customerSales(){var id=el('cciCustomer').value;return (db.sales||[]).filter(function(x){return String(x.customerId)===String(id)})}
+function inDates(x){var from=el('cciFrom').value,to=el('cciTo').value;return (!from||String(x.date||'')>=from)&&(!to||String(x.date||'')<=to)}
+window.ahtCCIRefresh=function(){
+var c=el('cciCustomer');if(!c)return;
+var selected=c.value,customers=(db.customers||[]);c.innerHTML='<option value="">کسٹمر منتخب کریں</option>'+customers.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>';}).join('');if(customers.some(function(x){return String(x.id)===String(selected)}))c.value=selected;
+var id=c.value,prod=(el('cciProduct').value||'').trim().toLowerCase(),type=el('cciType').value;
+var sales=customerSales().filter(function(x){return inDates(x)&&(type==='all'||(type==='sample'?isSample(x):!isSample(x)))&&(!prod||(x.items||[]).some(function(it){return String(it.name||'').toLowerCase().includes(prod)}));}).sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''))||String(a.no||'').localeCompare(String(b.no||''));});
+el('cciInvoiceList').innerHTML=sales.length?'<table><thead><tr><th>Select</th><th>Invoice No.</th><th>Date</th><th>Type</th><th>Products</th><th>Invoice Total</th></tr></thead><tbody>'+sales.map(function(x){return '<tr><td><input class="cci-check" type="checkbox" value="'+esc(x.no)+'" checked style="width:auto"></td><td>'+esc(x.no||'-')+'</td><td>'+esc(x.date||'')+'</td><td>'+(isSample(x)?'Sample':'Normal')+'</td><td>'+((x.items||[]).length)+'</td><td>'+money(x.total)+'</td></tr>';}).join('')+'</tbody></table>':'<p class="muted">اس کسٹمر کے لیے ان شرائط کے مطابق کوئی انوائس نہیں ملی۔</p>';
+};
+window.ahtCCISelectAll=function(v){document.querySelectorAll('#cciInvoiceList .cci-check').forEach(function(x){x.checked=!!v;});};
+window.ahtCCIPrint=function(){
+var id=el('cciCustomer').value,c=(db.customers||[]).find(function(x){return String(x.id)===String(id)});if(!c){alert('پہلے کسٹمر منتخب کریں۔');return;}
+var chosen=[].slice.call(document.querySelectorAll('#cciInvoiceList .cci-check:checked')).map(function(x){return x.value;});
+var invoices=customerSales().filter(function(x){return chosen.includes(String(x.no));}).sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''))||String(a.no||'').localeCompare(String(b.no||''));});
+if(!invoices.length){alert('کم از کم ایک انوائس منتخب کریں۔');return;}
+var grand=0,rows='';
+invoices.forEach(function(inv){
+var lineGross=0,lineDiscount=0,lineNet=0;
+var items=(inv.items||[]).filter(function(it){var p=(el('cciProduct').value||'').trim().toLowerCase();return !p||String(it.name||'').toLowerCase().includes(p);});
+if(!items.length)return;
+var itemRows=items.map(function(it){
+var qty=+it.qty||0,rate=+it.rate||0,gross=qty*rate,net=Number.isFinite(+it.net)?(+it.net):gross*(1-(+it.discount||0)/100),discount=Math.max(0,gross-net);
+lineGross+=gross;lineDiscount+=discount;lineNet+=net;
+return '<tr><td>'+esc(inv.no||'-')+'</td><td>'+esc(it.name||'')+'</td><td>'+money(qty)+'</td><td>'+money(rate)+'</td><td>'+money(discount)+' ('+money(it.discount||0)+'%)</td><td>'+money(net)+'</td></tr>';
+}).join('');
+var invoiceTotal=(el('cciProduct').value||'').trim()?lineNet:(+inv.total||lineNet);grand+=invoiceTotal;
+rows+='<tr><th colspan="6" style="text-align:left;background:#eaf2fa">Invoice: '+esc(inv.no||'-')+' &nbsp; | &nbsp; Date: '+esc(inv.date||'')+'</th></tr>'+itemRows+'<tr><th colspan="4" style="text-align:right">Invoice Items Total</th><th>'+money(lineDiscount)+'</th><th>'+money(lineNet)+'</th></tr><tr><th colspan="5" style="text-align:right">This Invoice Grand Total</th><th>'+money(invoiceTotal)+'</th></tr>';
+});
+if(!rows){alert('منتخب پروڈکٹ کی تفصیل نہیں ملی۔');return;}
+var from=el('cciFrom').value,to=el('cciTo').value;
+var payments=(db.payments||[]).filter(function(p){return String(p.customerId)===String(id)&&(!from||String(p.date||'')>=from)&&(!to||String(p.date||'')<=to);}).sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''));});
+var received=payments.reduce(function(s,p){return s+(+p.amount||0);},0);
+var paymentRows=payments.map(function(p){return '<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.note||'Payment received')+'</td><td>'+money(p.amount)+'</td></tr>';}).join('')||'<tr><td colspan="3">کوئی وصول شدہ ادائیگی درج نہیں۔</td></tr>';
+var balance=grand-received;
+var content='<div style="display:flex;justify-content:space-between;flex-wrap:wrap"><div><b>Customer:</b> '+esc(c.name)+'<br><b>Phone:</b> '+esc(c.phone||'')+'</div><div><b>Date From:</b> '+esc(from||'All')+'<br><b>Date To:</b> '+esc(to||'All')+'</div></div><h3>Selected Invoice Details</h3><table border="1" cellpadding="5" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th>Invoice No.</th><th>Product</th><th>Quantity</th><th>Net Rate</th><th>Discount</th><th>Amount After Discount</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th colspan="5" style="text-align:right">All Selected Invoices — Grand Total</th><th>'+money(grand)+'</th></tr></tfoot></table><h3 style="margin-top:22px">Payments Received</h3><table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse"><thead><tr><th>Received Date</th><th>Description</th><th>Received Amount</th></tr></thead><tbody>'+paymentRows+'</tbody><tfoot><tr><th colspan="2">Total Received</th><th>'+money(received)+'</th></tr></tfoot></table><div style="margin-top:18px;text-align:right;line-height:2"><b>Total Receivable: Rs '+money(grand)+'</b><br><b>Total Received: Rs '+money(received)+'</b><br><h2>Remaining Balance: Rs '+money(balance)+'</h2></div><p style="font-size:10px;color:#555">نوٹ: وصول شدہ ادائیگیاں کسٹمر لیجر سے لی گئی ہیں؛ انہیں کسی مخصوص انوائس کے ساتھ تقسیم نہیں کیا گیا۔</p>';
+showPrintPreview('Combined Customer Invoice / Statement',content);
+};
+function boot(){
+var c=el('cciCustomer');if(!c||c.dataset.ready)return;c.dataset.ready='1';
+c.innerHTML='<option value="">کسٹمر منتخب کریں</option>'+(db.customers||[]).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>';}).join('');
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 </script>
 </body>
