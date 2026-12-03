@@ -1593,7 +1593,39 @@ function printAllSupplierLedger(){
  const from=document.getElementById('supplierLedgerFrom').value||'All',to=document.getElementById('supplierLedgerTo').value||'All';
  const w=window.open('','_blank');if(!w){alert('Browser popup allow karein');return}
  w.document.write('<html><head><title>All Suppliers Ledger</title><style>body{font-family:Arial;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:9px}th{background:#e8f1fb}</style></head><body><h2>A.Hamza Traders - All Suppliers Ledger</h2><p>Date From: '+esc(from)+' &nbsp; Date To: '+esc(to)+'</p><table><thead><tr><th>Supplier</th><th>Total Purchase</th><th>Total Paid</th><th>Remaining Balance</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+money(tp)+'</th><th>'+money(td)+'</th><th>'+money(tb)+'</th></tr></tfoot></table></table><script>
-
+/* AHT_COMBINED_SUPPLIER_STATEMENT_V1 */
+(function(){
+function E(id){return document.getElementById(id)}
+function boot(){
+var sec=E('supplierLedger');if(!sec||E('csiSupplierCard'))return;
+var c=document.createElement('div');c.className='card';c.id='csiSupplierCard';
+c.innerHTML='<h3>Combined Supplier Purchase / Statement</h3><p class="muted">منتخب Purchase Invoices اور Supplier Payments ایک ہی پرنٹ شیٹ پر جمع کریں۔ اصل ریکارڈ تبدیل نہیں ہوگا۔</p><div class="grid"><div><label>Supplier</label><select id="csiSupplier" onchange="ahtCSIRender()"><option value="">Select Supplier</option></select></div><div><label>Date From</label><input id="csiFrom" type="date" onchange="ahtCSIRender()"></div><div><label>Date To</label><input id="csiTo" type="date" onchange="ahtCSIRender()"></div></div><div class="actions no-print"><button class="secondary" onclick="ahtCSIAll(true)">Select All Invoices</button><button class="secondary" onclick="ahtCSIAll(false)">Clear Invoices</button><button class="primary" onclick="ahtCSIPrint()">Combined Print Preview</button></div><h4>Purchase Invoices</h4><div id="csiInvoices" class="tablewrap"></div><h4>Supplier Payment Detail — منتخب ادائیگیاں</h4><div id="csiPayments" class="tablewrap"></div>';
+var payment=Array.from(sec.querySelectorAll('.card')).find(x=>x.textContent.includes('Record Supplier Payment'));if(payment)sec.insertBefore(c,payment);else sec.appendChild(c);
+window.ahtCSIRender=function(){
+var sel=E('csiSupplier'),old=sel.value,names=[...(db.suppliers||[]).map(x=>x.name),...(db.purchases||[]).map(x=>x.supplier),...(db.supplierPayments||[]).map(x=>x.supplier)].filter(Boolean),uniq=[...new Map(names.map(n=>[supplierKey(n),String(n).trim()])).values()].sort();
+sel.innerHTML='<option value="">Select Supplier</option>'+uniq.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');if(uniq.some(n=>supplierKey(n)===supplierKey(old)))sel.value=old;
+var name=sel.value,key=supplierKey(name),f=E('csiFrom').value,t=E('csiTo').value,range=x=>(!f||String(x.date||'')>=f)&&(!t||String(x.date||'')<=t);
+var ps=(db.purchases||[]).map((p,i)=>({p,i})).filter(x=>name&&supplierKey(x.p.supplier)===key&&range(x.p));
+E('csiInvoices').innerHTML=ps.length?'<table><thead><tr><th>Select</th><th>Invoice No.</th><th>Date</th><th>Purchase Total</th><th>Paid</th><th>Due</th></tr></thead><tbody>'+ps.map(x=>'<tr><td><input class="csi-inv" type="checkbox" value="'+x.i+'" checked style="width:auto"></td><td>'+esc(x.p.no||'-')+'</td><td>'+esc(x.p.date||'')+'</td><td>'+money(x.p.total)+'</td><td>'+money(x.p.paid)+'</td><td>'+money(Number.isFinite(+x.p.due)?x.p.due:Math.max(0,(+x.p.total||0)-(+x.p.paid||0)))+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">کوئی Purchase Invoice نہیں ملی۔</p>';
+var pays=(db.supplierPayments||[]).map((p,i)=>({p,i})).filter(x=>name&&supplierKey(x.p.supplier)===key&&range(x.p));
+E('csiPayments').innerHTML=pays.length?'<table><thead><tr><th>Check ✔</th><th>Date</th><th>Description</th><th>Paid Amount</th></tr></thead><tbody>'+pays.map(x=>'<tr><td><input class="csi-pay" type="checkbox" value="'+x.i+'" style="width:auto"></td><td>'+esc(x.p.date||'')+'</td><td>'+esc(x.p.note||'Payment made')+'</td><td>'+money(x.p.amount)+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">کوئی الگ Payment Entry نہیں ملی۔</p>';
+};
+window.ahtCSIAll=function(v){document.querySelectorAll('#csiInvoices .csi-inv').forEach(x=>x.checked=!!v)};
+window.ahtCSIPrint=function(){
+var name=E('csiSupplier').value;if(!name){alert('پہلے Supplier منتخب کریں۔');return}
+var inv=[...document.querySelectorAll('#csiInvoices .csi-inv:checked')].map(x=>db.purchases[+x.value]).filter(Boolean);if(!inv.length){alert('کم از کم ایک Purchase Invoice منتخب کریں۔');return}
+var total=inv.reduce((a,p)=>a+(+p.total||0),0),paidIn=inv.reduce((a,p)=>a+(+p.paid||0),0);
+var ir=inv.map(p=>'<tr><td>'+esc(p.no||'-')+'</td><td>'+esc(p.date||'')+'</td><td>'+money(p.total)+'</td><td>'+money(p.paid)+'</td><td>'+money(Number.isFinite(+p.due)?p.due:Math.max(0,(+p.total||0)-(+p.paid||0)))+'</td></tr>').join('');
+var pays=[...document.querySelectorAll('#csiPayments .csi-pay:checked')].map(x=>db.supplierPayments[+x.value]).filter(Boolean),paid=pays.reduce((a,p)=>a+(+p.amount||0),0);
+var pr=pays.map(p=>'<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.note||'Payment made')+'</td><td>'+money(p.amount)+'</td></tr>').join('')||'<tr><td colspan="3">کوئی ادائیگی منتخب نہیں کی گئی۔</td></tr>';
+var due=inv.reduce((a,p)=>a+(Number.isFinite(+p.due)?+p.due:Math.max(0,(+p.total||0)-(+p.paid||0))),0)-paid;
+var html='<style>@page{size:A4 portrait;margin:10mm}body{font-family:Arial;color:#111;font-size:11px}.csi h2{text-align:center;font-size:19px}.csi .supplier{font-size:19px;font-weight:900;margin:12px 0}.csi h3{font-size:14px;margin:16px 0 6px}.csi table{width:100%;border-collapse:collapse;font-size:11px}.csi th,.csi td{border:1px solid #666;padding:7px}.csi th{background:#eaf2fa}.csi .sum{text-align:right;font-size:16px;font-weight:900;line-height:1.8;margin-top:16px}</style><div class="csi"><h2>A.Hamza Traders — Combined Supplier Statement</h2><div class="supplier">Supplier: '+esc(name)+'</div><p>Date From: '+esc(E('csiFrom').value||'All')+' &nbsp; Date To: '+esc(E('csiTo').value||'All')+'</p><h3>Selected Purchase Invoices</h3><table><thead><tr><th>Invoice No.</th><th>Date</th><th>Purchase Total</th><th>Invoice Paid</th><th>Due</th></tr></thead><tbody>'+ir+'</tbody><tfoot><tr><th colspan="2">Total</th><th>'+money(total)+'</th><th>'+money(paidIn)+'</th><th>'+money(total-paidIn)+'</th></tr></tfoot></table><h3>Selected Supplier Payment Detail</h3><table><thead><tr><th>Date</th><th>Description</th><th>Paid Amount</th></tr></thead><tbody>'+pr+'</tbody><tfoot><tr><th colspan="2">Selected Payment Total</th><th>'+money(paid)+'</th></tr></tfoot></table><div class="sum">Total Purchase: Rs '+money(total)+'<br>Less: Invoice Paid: Rs '+money(paidIn)+'<br>Less: Selected Payments: Rs '+money(paid)+'<br>Remaining Balance: Rs '+money(due)+'</div></div>';
+showPrintPreview('Combined Supplier Purchase / Statement',html);
+};
+var ls=E('ledgerSupplier');if(ls)ls.addEventListener('change',function(){E('csiSupplier').value=this.value;ahtCSIRender()});ahtCSIRender();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
 </script>
 </body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},500);
 }
@@ -3576,41 +3608,6 @@ window.ahtShowReceivedPayments=function(){
     '</tbody></table><p class="muted">✔ صرف نشان لگانے کے لیے ہے؛ اصل payment record میں کوئی تبدیلی نہیں ہوگی۔</p>';
   panel.scrollIntoView({behavior:'smooth',block:'start'});
 };
-</script>
-<script>
-/* AHT_COMBINED_SUPPLIER_STATEMENT_V1 */
-(function(){
-function E(id){return document.getElementById(id)}
-function boot(){
-var sec=E('supplierLedger');if(!sec||E('csiSupplierCard'))return;
-var c=document.createElement('div');c.className='card';c.id='csiSupplierCard';
-c.innerHTML='<h3>Combined Supplier Purchase / Statement</h3><p class="muted">منتخب Purchase Invoices اور Supplier Payments ایک ہی پرنٹ شیٹ پر جمع کریں۔ اصل ریکارڈ تبدیل نہیں ہوگا۔</p><div class="grid"><div><label>Supplier</label><select id="csiSupplier" onchange="ahtCSIRender()"><option value="">Select Supplier</option></select></div><div><label>Date From</label><input id="csiFrom" type="date" onchange="ahtCSIRender()"></div><div><label>Date To</label><input id="csiTo" type="date" onchange="ahtCSIRender()"></div></div><div class="actions no-print"><button class="secondary" onclick="ahtCSIAll(true)">Select All Invoices</button><button class="secondary" onclick="ahtCSIAll(false)">Clear Invoices</button><button class="primary" onclick="ahtCSIPrint()">Combined Print Preview</button></div><h4>Purchase Invoices</h4><div id="csiInvoices" class="tablewrap"></div><h4>Supplier Payment Detail — منتخب ادائیگیاں</h4><div id="csiPayments" class="tablewrap"></div>';
-var payment=Array.from(sec.querySelectorAll('.card')).find(x=>x.textContent.includes('Record Supplier Payment'));if(payment)sec.insertBefore(c,payment);else sec.appendChild(c);
-window.ahtCSIRender=function(){
-var sel=E('csiSupplier'),old=sel.value,names=[...(db.suppliers||[]).map(x=>x.name),...(db.purchases||[]).map(x=>x.supplier),...(db.supplierPayments||[]).map(x=>x.supplier)].filter(Boolean),uniq=[...new Map(names.map(n=>[supplierKey(n),String(n).trim()])).values()].sort();
-sel.innerHTML='<option value="">Select Supplier</option>'+uniq.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');if(uniq.some(n=>supplierKey(n)===supplierKey(old)))sel.value=old;
-var name=sel.value,key=supplierKey(name),f=E('csiFrom').value,t=E('csiTo').value,range=x=>(!f||String(x.date||'')>=f)&&(!t||String(x.date||'')<=t);
-var ps=(db.purchases||[]).map((p,i)=>({p,i})).filter(x=>name&&supplierKey(x.p.supplier)===key&&range(x.p));
-E('csiInvoices').innerHTML=ps.length?'<table><thead><tr><th>Select</th><th>Invoice No.</th><th>Date</th><th>Purchase Total</th><th>Paid</th><th>Due</th></tr></thead><tbody>'+ps.map(x=>'<tr><td><input class="csi-inv" type="checkbox" value="'+x.i+'" checked style="width:auto"></td><td>'+esc(x.p.no||'-')+'</td><td>'+esc(x.p.date||'')+'</td><td>'+money(x.p.total)+'</td><td>'+money(x.p.paid)+'</td><td>'+money(Number.isFinite(+x.p.due)?x.p.due:Math.max(0,(+x.p.total||0)-(+x.p.paid||0)))+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">کوئی Purchase Invoice نہیں ملی۔</p>';
-var pays=(db.supplierPayments||[]).map((p,i)=>({p,i})).filter(x=>name&&supplierKey(x.p.supplier)===key&&range(x.p));
-E('csiPayments').innerHTML=pays.length?'<table><thead><tr><th>Check ✔</th><th>Date</th><th>Description</th><th>Paid Amount</th></tr></thead><tbody>'+pays.map(x=>'<tr><td><input class="csi-pay" type="checkbox" value="'+x.i+'" style="width:auto"></td><td>'+esc(x.p.date||'')+'</td><td>'+esc(x.p.note||'Payment made')+'</td><td>'+money(x.p.amount)+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">کوئی الگ Payment Entry نہیں ملی۔</p>';
-};
-window.ahtCSIAll=function(v){document.querySelectorAll('#csiInvoices .csi-inv').forEach(x=>x.checked=!!v)};
-window.ahtCSIPrint=function(){
-var name=E('csiSupplier').value;if(!name){alert('پہلے Supplier منتخب کریں۔');return}
-var inv=[...document.querySelectorAll('#csiInvoices .csi-inv:checked')].map(x=>db.purchases[+x.value]).filter(Boolean);if(!inv.length){alert('کم از کم ایک Purchase Invoice منتخب کریں۔');return}
-var total=inv.reduce((a,p)=>a+(+p.total||0),0),paidIn=inv.reduce((a,p)=>a+(+p.paid||0),0);
-var ir=inv.map(p=>'<tr><td>'+esc(p.no||'-')+'</td><td>'+esc(p.date||'')+'</td><td>'+money(p.total)+'</td><td>'+money(p.paid)+'</td><td>'+money(Number.isFinite(+p.due)?p.due:Math.max(0,(+p.total||0)-(+p.paid||0)))+'</td></tr>').join('');
-var pays=[...document.querySelectorAll('#csiPayments .csi-pay:checked')].map(x=>db.supplierPayments[+x.value]).filter(Boolean),paid=pays.reduce((a,p)=>a+(+p.amount||0),0);
-var pr=pays.map(p=>'<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.note||'Payment made')+'</td><td>'+money(p.amount)+'</td></tr>').join('')||'<tr><td colspan="3">کوئی ادائیگی منتخب نہیں کی گئی۔</td></tr>';
-var due=inv.reduce((a,p)=>a+(Number.isFinite(+p.due)?+p.due:Math.max(0,(+p.total||0)-(+p.paid||0))),0)-paid;
-var html='<style>@page{size:A4 portrait;margin:10mm}body{font-family:Arial;color:#111;font-size:11px}.csi h2{text-align:center;font-size:19px}.csi .supplier{font-size:19px;font-weight:900;margin:12px 0}.csi h3{font-size:14px;margin:16px 0 6px}.csi table{width:100%;border-collapse:collapse;font-size:11px}.csi th,.csi td{border:1px solid #666;padding:7px}.csi th{background:#eaf2fa}.csi .sum{text-align:right;font-size:16px;font-weight:900;line-height:1.8;margin-top:16px}</style><div class="csi"><h2>A.Hamza Traders — Combined Supplier Statement</h2><div class="supplier">Supplier: '+esc(name)+'</div><p>Date From: '+esc(E('csiFrom').value||'All')+' &nbsp; Date To: '+esc(E('csiTo').value||'All')+'</p><h3>Selected Purchase Invoices</h3><table><thead><tr><th>Invoice No.</th><th>Date</th><th>Purchase Total</th><th>Invoice Paid</th><th>Due</th></tr></thead><tbody>'+ir+'</tbody><tfoot><tr><th colspan="2">Total</th><th>'+money(total)+'</th><th>'+money(paidIn)+'</th><th>'+money(total-paidIn)+'</th></tr></tfoot></table><h3>Selected Supplier Payment Detail</h3><table><thead><tr><th>Date</th><th>Description</th><th>Paid Amount</th></tr></thead><tbody>'+pr+'</tbody><tfoot><tr><th colspan="2">Selected Payment Total</th><th>'+money(paid)+'</th></tr></tfoot></table><div class="sum">Total Purchase: Rs '+money(total)+'<br>Less: Invoice Paid: Rs '+money(paidIn)+'<br>Less: Selected Payments: Rs '+money(paid)+'<br>Remaining Balance: Rs '+money(due)+'</div></div>';
-showPrintPreview('Combined Supplier Purchase / Statement',html);
-};
-var ls=E('ledgerSupplier');if(ls)ls.addEventListener('change',function(){E('csiSupplier').value=this.value;ahtCSIRender()});ahtCSIRender();
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-})();
 </script>
 </body>
 </html>
