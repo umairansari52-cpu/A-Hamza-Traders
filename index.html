@@ -3033,14 +3033,17 @@ width:100%!important;
  #ahtPrintPreview.aht-profit-print .aht-profit-detail-table th:nth-child(7),#ahtPrintPreview.aht-profit-print .aht-profit-detail-table td:nth-child(7){width:18%!important;}
 }
 
-/* AHT report print layouts: prevent wide tables from merging or clipping */
+/* AHT report print layouts: fit report tables inside the page */
 #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper,
-#ahtPrintPreview.aht-products-details-print .aht-print-paper{max-width:none!important;width:100%!important;padding:12px!important;overflow:visible!important}
-#ahtPrintPreview.aht-datewise-print .aht-print-paper{max-width:760px!important;width:100%!important;padding:16px!important}
+#ahtPrintPreview.aht-products-details-print .aht-print-paper,
+#ahtPrintPreview.aht-datewise-print .aht-print-paper{box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;padding:10px!important;overflow:visible!important}
 #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper table,
-#ahtPrintPreview.aht-products-details-print .aht-print-paper table{width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important}
-#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th,
-#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper td{font-size:8px!important;padding:4px 3px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;border:1px solid #aeb8c2!important;color:#111!important}
+#ahtPrintPreview.aht-products-details-print .aht-print-paper table,
+#ahtPrintPreview.aht-datewise-print .aht-print-paper table{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;margin:6px 0 12px!important}
+#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th,#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper td,
+#ahtPrintPreview.aht-products-details-print .aht-print-paper th,#ahtPrintPreview.aht-products-details-print .aht-print-paper td,
+#ahtPrintPreview.aht-datewise-print .aht-print-paper th,#ahtPrintPreview.aht-datewise-print .aht-print-paper td{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;hyphens:auto!important;border:1px solid #aeb8c2!important;color:#111!important;text-align:left!important;vertical-align:top!important}
+#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th,#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper td{font-size:7px!important;padding:3px 2px!important;line-height:1.15!important}
 #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th:nth-child(1){width:9%}
 #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th:nth-child(2){width:10%}
 #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th:nth-child(3){width:8%}
@@ -3050,31 +3053,18 @@ width:100%!important;
 #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th:nth-child(7){width:10%}
 #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th:nth-child(8){width:8%}
 #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th:nth-child(9){width:12%}
-#ahtPrintPreview.aht-products-details-print .aht-print-paper h3{font-size:12px!important;margin:12px 0 4px!important;page-break-after:avoid}
-#ahtPrintPreview.aht-products-details-print .aht-print-paper th,
-#ahtPrintPreview.aht-products-details-print .aht-print-paper td{font-size:7px!important;padding:3px 2px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;border:1px solid #aeb8c2!important;color:#111!important}
-#ahtPrintPreview.aht-datewise-print .aht-print-paper table{table-layout:auto!important;width:100%!important;margin:5px 0 12px!important}
-#ahtPrintPreview.aht-datewise-print .aht-print-paper th,
-#ahtPrintPreview.aht-datewise-print .aht-print-paper td{font-size:10px!important;padding:5px!important;white-space:normal!important;overflow-wrap:anywhere!important;border:1px solid #b8c2cc!important;color:#111!important}
-#ahtPrintPreview.aht-datewise-print .aht-print-paper h3{font-size:13px!important;margin:12px 0 4px!important;page-break-after:avoid}
-@media print{
- @page{size:A4 landscape;margin:7mm}
- #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper,
- #ahtPrintPreview.aht-products-details-print .aht-print-paper{width:100%!important;max-width:none!important;padding:0!important}
- #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper table,
- #ahtPrintPreview.aht-products-details-print .aht-print-paper table{page-break-inside:auto!important}
- #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper tr,
- #ahtPrintPreview.aht-products-details-print .aht-print-paper tr{page-break-inside:avoid!important}
- #ahtPrintPreview.aht-datewise-print .aht-print-paper{max-width:190mm!important;padding:0!important}
-}
+#ahtPrintPreview.aht-products-details-print .aht-print-paper h3,#ahtPrintPreview.aht-datewise-print .aht-print-paper h3{font-size:11px!important;margin:10px 0 4px!important;page-break-after:avoid!important}
+#ahtPrintPreview.aht-products-details-print .aht-print-paper th,#ahtPrintPreview.aht-products-details-print .aht-print-paper td{font-size:6px!important;padding:2px 1px!important;line-height:1.1!important}
+#ahtPrintPreview.aht-datewise-print .aht-print-paper th,#ahtPrintPreview.aht-datewise-print .aht-print-paper td{font-size:9px!important;padding:4px 3px!important;line-height:1.2!important}
+#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper tr,#ahtPrintPreview.aht-products-details-print .aht-print-paper tr,#ahtPrintPreview.aht-datewise-print .aht-print-paper tr{page-break-inside:avoid!important}
+@media print{@page{size:A4 landscape;margin:6mm}
+#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper,#ahtPrintPreview.aht-products-details-print .aht-print-paper,#ahtPrintPreview.aht-datewise-print .aht-print-paper{width:100%!important;max-width:none!important;padding:0!important;margin:0!important}
+#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper table,#ahtPrintPreview.aht-products-details-print .aht-print-paper table,#ahtPrintPreview.aht-datewise-print .aht-print-paper table{width:100%!important;max-width:100%!important;min-width:0!important}}
 @media(max-width:600px){
- #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper,
- #ahtPrintPreview.aht-products-details-print .aht-print-paper{padding:6px!important}
- #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th,
- #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper td{font-size:7px!important;padding:2px 1px!important}
-}
-
-</style>
+#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper,#ahtPrintPreview.aht-products-details-print .aht-print-paper,#ahtPrintPreview.aht-datewise-print .aht-print-paper{padding:5px!important}
+#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th,#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper td{font-size:6px!important;padding:2px 1px!important}
+#ahtPrintPreview.aht-products-details-print .aht-print-paper th,#ahtPrintPreview.aht-products-details-print .aht-print-paper td{font-size:5.5px!important;padding:1px!important}
+#ahtPrintPreview.aht-datewise-print .aht-print-paper th,#ahtPrintPreview.aht-datewise-print .aht-print-paper td{font-size:8px!important;padding:3px 2px!important}}</style>
 <script>
 /* Keep the successful login across normal refreshes on this device. */
 (function(){
