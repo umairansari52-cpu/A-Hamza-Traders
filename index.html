@@ -1142,7 +1142,7 @@ startProductAutocomplete();
 
                              </div></section>
 
-<section id="expenses" class="tab"><div class="card"><h2>Expenses Entry</h2><p class="muted">Expenses will not appear on Sales or Purchase invoices.</p><div class="card"><h2>Add Expense</h2><div class="grid"><div><label>Date</label><input type="date" id="eDate"></div><div><label>Expense Category</label><input id="eCategory" placeholder="Rent / Salary / Transport"></div><div><label>Description</label><input id="eDescription" placeholder="Expense details"></div><div><label>Amount (Rs)</label><input type="number" id="eAmount" min="0.01" step=".01" placeholder="0.00"></div><div><label>Expense For</label><select id="eType" onchange="renderExpenseInvoices()"><option value="normal">Normal Invoice</option><option value="sample">Sample Invoice</option><option value="supplier">Supplier Invoice Expense</option><option value="general">General Expense</option></select></div><div><label id="eInvoiceLabel">Select Invoice</label><select id="eInvoice"><option value="">Select Invoice</option></select></div></div><div class="actions"><button class="primary" onclick="addExpense()">Save Expense</button></div></div><div class="card"><h3>Expense List</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Expense For</th><th>Category</th><th>Description</th><th>Invoice No.</th><th>Amount (Rs)</th><th></th></tr></thead><tbody id="expenseRows"></tbody><tfoot><tr><th colspan="5">Total Expenses</th><th id="expenseListTotal">0.00</th><th></th></tr></tfoot></table></div></div><div class="card">
+<section id="expenses" class="tab"><div class="card"><h2>Expenses Entry</h2><p class="muted">Expenses will not appear on Sales or Purchase invoices.</p><div class="card"><h2>Add Expense</h2><div class="grid"><div><label>Date</label><input type="date" id="eDate"></div><div><label>Expense Category</label><input id="eCategory" placeholder="Rent / Salary / Transport"></div><div><label>Description</label><input id="eDescription" placeholder="Expense details"></div><div><label>Amount (Rs)</label><input type="number" id="eAmount" min="0.01" step=".01" placeholder="0.00"></div><div><label>Expense For</label><select id="eType" onchange="renderExpenseInvoices()"><option value="normal">Normal Invoice</option><option value="sample">Sample Invoice</option><option value="supplier">Supplier Invoice Expense</option><option value="sampleSupplier">Sample Supplier Invoice Expense</option><option value="general">General Expense</option></select></div><div><label id="eInvoiceLabel">Select Invoice</label><select id="eInvoice"><option value="">Select Invoice</option></select></div></div><div class="actions"><button class="primary" onclick="addExpense()">Save Expense</button></div></div><div class="card"><h3>Expense List</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Expense For</th><th>Category</th><th>Description</th><th>Invoice No.</th><th>Amount (Rs)</th><th></th></tr></thead><tbody id="expenseRows"></tbody><tfoot><tr><th colspan="5">Total Expenses</th><th id="expenseListTotal">0.00</th><th></th></tr></tfoot></table></div></div><div class="card">
 <h3>Online Expense Report</h3>
 <div class="grid">
 <div><label>Date From</label><input type="date" id="exFrom"></div>
@@ -1853,11 +1853,12 @@ function renderExpenseInvoices(){
  if(type==='normal'){opts=(db.sales||[]).filter(x=>!expenseIsSample(x)).slice().reverse().map(x=>({no:x.no,name:x.customer||''}));if(label)label.textContent='Normal Sales Invoice';}
  else if(type==='sample'){opts=(db.sales||[]).filter(expenseIsSample).slice().reverse().map(x=>({no:x.no,name:x.customer||'Cash Customer'}));if(label)label.textContent='Sample Sales Invoice';}
  else if(type==='supplier'){opts=(db.purchases||[]).filter(x=>!['sample','samplepurchase'].includes(String(x.kind||'').toLowerCase())).slice().reverse().map(x=>({no:x.no,name:x.supplier||''}));if(label)label.textContent='Supplier Purchase Invoice';}
+ else if(type==='sampleSupplier'){opts=(db.purchases||[]).filter(x=>['sample','samplepurchase'].includes(String(x.kind||'').toLowerCase())).slice().reverse().map(x=>({no:x.no,name:x.supplier||'Sample'}));if(label)label.textContent='Sample Purchase Invoice';}
  else {if(label)label.textContent='Invoice (optional)';}
  el.innerHTML='<option value="">'+(type==='general'?'General Expense': 'Select Invoice')+'</option>'+opts.map(x=>`<option value="${esc(x.no)}">${esc(x.no)} — ${esc(x.name)}</option>`).join('');
  if([...el.options].some(o=>o.value===current))el.value=current;
 }
-function expenseTypeName(x){let t=x.expenseType;if(!t&&x.saleNo){let sale=(db.sales||[]).find(s=>String(s.no)===String(x.saleNo));t=sale&&expenseIsSample(sale)?'sample':'normal';}if(!t&&x.purchaseNo)t='supplier';return ({normal:'Normal Invoice',sample:'Sample Invoice',supplier:'Supplier Invoice Expense',general:'General Expense'})[t||'general']||'General Expense';}
+function expenseTypeName(x){let t=x.expenseType;if(!t&&x.saleNo){let sale=(db.sales||[]).find(s=>String(s.no)===String(x.saleNo));t=sale&&expenseIsSample(sale)?'sample':'normal';}if(!t&&x.purchaseNo)t='supplier';return ({normal:'Normal Invoice',sample:'Sample Invoice',supplier:'Supplier Invoice Expense',sampleSupplier:'Sample Supplier Invoice Expense',general:'General Expense'})[t||'general']||'General Expense';}
 function expenseInvoiceNo(x){return x.purchaseNo||x.saleNo||'';}
 let editingSampleSaleNo=null,editingSamplePurchaseNo=null;
 function showSampleMode(mode){
@@ -2490,7 +2491,7 @@ function addExpense(){
  if(!category||amount<=0){alert('Expense category and valid amount are required.');return}
  if(type!=='general'&&!invoiceNo){alert('Please select the related invoice.');return}
  let rec={id:Date.now()+Math.random(),date,category,description,amount,expenseType:type};
- if(type==='supplier')rec.purchaseNo=invoiceNo;else if(type==='normal'||type==='sample')rec.saleNo=invoiceNo;
+ if(type==='supplier'||type==='sampleSupplier')rec.purchaseNo=invoiceNo;else if(type==='normal'||type==='sample')rec.saleNo=invoiceNo;
  db.expenses.push(rec);
  document.getElementById('eCategory').value='';document.getElementById('eDescription').value='';document.getElementById('eAmount').value='';document.getElementById('eInvoice').value='';
  if(!save())return;
@@ -2753,7 +2754,7 @@ openPrintPage('All Customers Adjustment History',content);
 function renderExpenseReport(){
  let from=document.getElementById('exFrom').value||'0000',to=document.getElementById('exTo').value||'9999';
  let rows=(db.expenses||[]).filter(x=>x.date>=from&&x.date<=to);
- let buckets={'Normal Invoice':[],'Sample Invoice':[],'Supplier Invoice Expense':[],'General Expense':[]};
+ let buckets={'Normal Invoice':[],'Sample Invoice':[],'Supplier Invoice Expense':[],'Sample Supplier Invoice Expense':[],'General Expense':[]};
  rows.forEach(x=>{
   let label=expenseTypeName(x),no=expenseInvoiceNo(x),party='';
   if(x.purchaseNo){let p=(db.purchases||[]).find(v=>String(v.no)===String(x.purchaseNo));party=p?.supplier||'';}
