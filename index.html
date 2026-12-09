@@ -1248,7 +1248,6 @@ startProductAutocomplete();
 </div>
 <div class="actions">
 <button class="primary" onclick="renderProductsLedger()">Show Ledger</button>
-<button class="secondary" onclick="printProductsLedger()">Print Preview / PDF</button>
 </div>
 <div class="actions no-print">
 <button class="secondary" onclick="toggleProductWiseLedger()">Product Wise Search</button>
@@ -1286,6 +1285,9 @@ startProductAutocomplete();
 </tr></thead>
 <tbody id="plRows"></tbody>
 </table>
+</div>
+<div class="actions no-print" style="justify-content:flex-end;margin-top:12px">
+<button class="primary" onclick="printProductsLedger()">🖨️ Print Preview / PDF</button>
 </div>
 </div>
   </section>
