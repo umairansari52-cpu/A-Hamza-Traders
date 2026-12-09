@@ -2516,7 +2516,7 @@ document.getElementById('adjustmentRows').insertAdjacentHTML('beforeend',`
 </div>`);
 }
 function updateAdjustmentRate(input){
-const normName=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
+const normName=v=>String(v||'').trim().replace(/^\s*\d+\s*-\s*/,'').replace(/\s+/g,' ').toLowerCase();
 const name=normName(input.value);
 const row=input.closest('.adjustment-row');
 if(!row)return;
