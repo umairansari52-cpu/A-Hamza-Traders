@@ -585,16 +585,16 @@ grid-template-columns:repeat(2,minmax(0,1fr))!important;
 #ahtPrintPreview .aht-invoice-meta{display:flex;justify-content:space-between;gap:16px;margin:20px 0}
 #ahtPrintPreview .aht-invoice-meta strong{font-size:18px}
 #ahtPrintPreview.aht-invoice-print .aht-print-paper{width:100%;max-width:100%;padding:12px}
-#ahtPrintPreview.aht-invoice-print .aht-print-paper table{width:100%!important;max-width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:7px!important}
-#ahtPrintPreview.aht-invoice-print .aht-print-paper table th,#ahtPrintPreview.aht-invoice-print .aht-print-paper table td{box-sizing:border-box!important;min-width:0!important;padding:3px 1px!important;font-size:7px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table{width:100%!important;max-width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:8px!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th,#ahtPrintPreview.aht-invoice-print .aht-print-paper table td{box-sizing:border-box!important;min-width:0!important;padding:3px 1px!important;font-size:8px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
 #ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(1),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(1){width:30%!important;text-align:left!important}
-#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(2),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(2){width:7%!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(2),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(2){width:10%!important}
 #ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(3),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(3){width:10%!important}
 #ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(4),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(4){width:18%!important}
 #ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(5),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(5){width:12%!important}
-#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(6),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(6){width:23%!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(6),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(6){width:20%!important}
 
-@media print{@page{size:A4 portrait;margin:5mm}#ahtPrintPreview.aht-invoice-print .aht-print-paper{width:100%!important;max-width:none!important;padding:0!important;margin:0!important}#ahtPrintPreview.aht-invoice-print .aht-print-paper table{width:100%!important;table-layout:fixed!important}#ahtPrintPreview.aht-invoice-print .aht-print-paper table th,#ahtPrintPreview.aht-invoice-print .aht-print-paper table td{font-size:7px!important;padding:2px 1px!important;white-space:normal!important;overflow-wrap:anywhere!important}}
+@media print{@page{size:A4 portrait;margin:5mm}#ahtPrintPreview.aht-invoice-print .aht-print-paper{width:100%!important;max-width:none!important;padding:0!important;margin:0!important}#ahtPrintPreview.aht-invoice-print .aht-print-paper table{width:100%!important;table-layout:fixed!important}#ahtPrintPreview.aht-invoice-print .aht-print-paper table th,#ahtPrintPreview.aht-invoice-print .aht-print-paper table td{font-size:8px!important;padding:3px 2px!important;white-space:normal!important;overflow-wrap:anywhere!important}}
 #ahtPrintPreview .aht-invoice-totals{text-align:right;line-height:1.9;margin-top:18px}
 @media print{body>*:not(#ahtPrintPreview){display:none!important}#ahtPrintPreview{position:static!important;inset:auto!important;overflow:visible!important;padding:0!important;background:white!important}#ahtPrintPreview .aht-print-toolbar{display:none!important}#ahtPrintPreview .aht-print-paper{max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;box-shadow:none!important}#ahtPrintPreview table{page-break-inside:auto}#ahtPrintPreview tr{page-break-inside:avoid;page-break-after:auto}}
 
@@ -2890,9 +2890,9 @@ function doPrint(x){
 
 function downloadInvoicePDF(x){
  const clean=t=>String(t??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,' ').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
- const lines=['A.HAMZA TRADERS','MEDICINE WHOLESALE',x.kind,'Invoice: '+x.no,'Date: '+x.date,(x.kind==='Purchase Invoice'?'Supplier: ':'Customer: ')+x.customer,'','Product | Qty | '+(x.kind==='Purchase Invoice'?'Purchase TP Rate':'Sales TP Rate')+' | TP Total | Disc % | Discount Amount | Net'];
+ const lines=['A.HAMZA TRADERS','MEDICINE WHOLESALE',x.kind,'Invoice: '+x.no,'Date: '+x.date,(x.kind==='Purchase Invoice'?'Supplier: ':'Customer: ')+x.customer,'','Product | TP | Qty | TP Amount | Disc % | Total Amount'];
  let tpTotal=0,netTotal=0;
- (x.items||[]).forEach(i=>{let tp=(Number(i.qty)||0)*(Number(i.rate)||0),net=Number(i.net??tp)||0;tpTotal+=tp;netTotal+=net;let disc=tp*(Number(i.discount)||0)/100;lines.push(i.name+' | '+i.qty+' | '+Number(i.rate||0).toFixed(2)+' | '+tp.toFixed(2)+' | '+i.discount+'% | '+disc.toFixed(2)+' | '+net.toFixed(2));});
+ (x.items||[]).forEach(i=>{let tp=(Number(i.qty)||0)*(Number(i.rate)||0),net=Number(i.net??tp)||0;tpTotal+=tp;netTotal+=net;let disc=tp*(Number(i.discount)||0)/100;lines.push(i.name+' | '+Number(i.rate||0).toFixed(2)+' | '+i.qty+' | '+tp.toFixed(2)+' | '+i.discount+'% | '+net.toFixed(2));});
  lines.push('TOTAL | | | '+tpTotal.toFixed(2)+' | | '+(Number(x.total)||netTotal).toFixed(2));
  lines.push('','Net Amount: Rs '+(Number(x.total)||netTotal).toFixed(2),'Amount in words: '+amountWords(Number(x.total)||netTotal),'Paid: Rs '+Number(x.paid||0).toFixed(2),'Balance: Rs '+Number(x.due||0).toFixed(2));
  let stream='BT /F1 10 Tf 50 790 Td 13 TL ';lines.forEach((line,i)=>{if(i)stream+='T* ';stream+='('+clean(line)+') Tj ';});stream+='ET';
