@@ -2744,12 +2744,29 @@ let payRows=payments.length?payments.map(p=>'<tr><td>'+esc(p.date||'-')+'</td><t
 return '<h2>Adjustment Invoice</h2><p><b>Invoice No:</b> ADJ-'+esc(x.id||'-')+' &nbsp; <b>Date:</b> '+esc(x.date||'-')+' &nbsp; <b>Customer:</b> '+esc(x.customer||'-')+'</p><table><thead><tr><th>Product</th><th>Quantity</th><th>T.P. Rate</th><th>Amount</th><th>Discount %</th><th>Discount Amount</th></tr></thead><tbody>'+items+'</tbody><tfoot><tr><th colspan="5">Total Discount</th><th>'+money(x.discount)+'</th></tr></tfoot></table><p><b>Received Payment:</b> Rs '+money(received)+' &nbsp; <b>Remaining Amount:</b> Rs '+money(remaining)+'</p><h3>Payment Receiving Ledger</h3><table><thead><tr><th>Date</th><th>Description</th><th>Received Amount</th></tr></thead><tbody>'+payRows+'</tbody></table><p style="text-align:center;margin-top:25px">Thank you</p>';
 }
 function printAdjustment(){
-calcAdjustment();
-let rows=[...document.querySelectorAll('.adjustment-row')],customer=document.getElementById('adjCustomer').value.trim(),date=document.getElementById('adjDate').value||today();
-let items=rows.map(r=>({name:r.querySelector('.adj-product').value.trim(),qty:+r.querySelector('.adj-qty').value||0,rate:+r.querySelector('.adj-rate').value||0,amount:+r.querySelector('.adj-amount').value||0,discountPercent:+r.querySelector('.adj-discount-percent').value||0,discount:+r.querySelector('.adj-discount').value||0})).filter(x=>x.name);
-if(!customer||!items.length){alert('Pehle customer aur products select karein.');return}
-let discount=items.reduce((a,x)=>a+x.discount,0),received=+document.getElementById('adjReceived').value||0;
-openPrintPage('Adjustment Invoice',adjustmentInvoiceContent({id:window.editingAdjustmentId||'New',date,customer,items,discount,received,payments:[]}));
+try{
+const customer=(document.getElementById('adjCustomer')?.value||'').trim();
+const date=document.getElementById('adjDate')?.value||today();
+const rows=[...document.querySelectorAll('#adjustmentRows .adjustment-row')];
+const items=rows.map(r=>({
+name:(r.querySelector('.adj-product')?.value||'').trim(),
+qty:Number(r.querySelector('.adj-qty')?.value)||0,
+rate:Number(r.querySelector('.adj-rate')?.value)||0,
+amount:Number(r.querySelector('.adj-amount')?.value)||0,
+discountPercent:Number(r.querySelector('.adj-discount-percent')?.value)||0,
+discount:Number(r.querySelector('.adj-discount')?.value)||0
+})).filter(x=>x.name);
+if(!customer){alert('Pehle Customer Name enter karein.');return}
+if(!items.length){alert('Pehle Add Products mein kam az kam aik product select karein.');return}
+const discount=items.reduce((sum,x)=>sum+x.discount,0);
+const received=Number(document.getElementById('adjReceived')?.value)||0;
+const record={id:window.editingAdjustmentId||'New',date,customer,items,total:items.reduce((sum,x)=>sum+x.amount,0),discount,received,payments:[]};
+const content=adjustmentInvoiceContent(record);
+showPrintPreview('Adjustment Invoice',content);
+}catch(err){
+console.error('Adjustment form preview failed:',err);
+alert('Preview mein masla: '+(err&&err.message?err.message:'Unknown error')+'. App ko refresh karke dobara try karein.');
+}
 }
 function printAdjustmentRecord(id){
 try{
