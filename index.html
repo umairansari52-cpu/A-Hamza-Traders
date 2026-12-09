@@ -2517,9 +2517,28 @@ document.getElementById('adjustmentRows').insertAdjacentHTML('beforeend',`
 }
 function updateAdjustmentRate(input){
 let name=(input.value||'').trim().toLowerCase();
-let p=(db.products||[]).find(x=>(x.name||'').toLowerCase()===name);
+let p=(db.products||[]).find(x=>(x.name||'').trim().toLowerCase()===name);
 let row=input.closest('.adjustment-row');
-row.querySelector('.adj-rate').value=p?(+p.price||0):0;
+let rate=0;
+if(p){
+ let batches=(db.batches||[]).filter(b=>
+  (String(b.productId)===String(p.id)||(String(b.productName||'').trim().toLowerCase()===name)) &&
+  Number(b.tp??b.netTp)>0
+ ).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ if(batches.length)rate=Number(batches[0].tp??batches[0].netTp)||0;
+ if(!rate){
+  let purchases=(db.purchases||[]).filter(inv=>(inv.items||[]).some(it=>(it.name||'').trim().toLowerCase()===name))
+   .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  for(let inv of purchases){
+   let it=(inv.items||[]).find(x=>(x.name||'').trim().toLowerCase()===name);
+   rate=Number(it&&(it.tp??it.tpRate??it.rate??it.purchaseRate??it.price))||0;
+   if(rate>0)break;
+  }
+ }
+ if(!rate&&Array.isArray(p.tpRates)&&p.tpRates.length)rate=Number(p.tpRates[p.tpRates.length-1])||0;
+ if(!rate)rate=Number(p.price)||0;
+}
+row.querySelector('.adj-rate').value=rate.toFixed(2);
 calcAdjustmentRow(row);
 }
 function calcAdjustmentRow(el){
