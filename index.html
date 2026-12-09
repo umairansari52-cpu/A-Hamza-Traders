@@ -2752,8 +2752,15 @@ let discount=items.reduce((a,x)=>a+x.discount,0),received=+document.getElementBy
 openPrintPage('Adjustment Invoice',adjustmentInvoiceContent({id:window.editingAdjustmentId||'New',date,customer,items,discount,received,payments:[]}));
 }
 function printAdjustmentRecord(id){
-let x=(db.adjustments||[]).find(a=>String(a.id)===String(id));if(!x){alert('Adjustment invoice nahi mili');return}
-openPrintPage('Adjustment Invoice',adjustmentInvoiceContent(x));
+try{
+let list=Array.isArray(db.adjustments)?db.adjustments:[];
+let x=list.find(a=>String(a.id)===String(id));
+if(!x){alert('Adjustment invoice nahi mili');return}
+let content=adjustmentInvoiceContent(x);
+if(typeof showPrintPreview==='function')showPrintPreview('Adjustment Invoice',content);
+else if(typeof openPrintPage==='function')openPrintPage('Adjustment Invoice',content);
+else alert('Print Preview system load nahi hua. App refresh karein.');
+}catch(err){console.error('Adjustment Print Preview Error:',err);alert('Adjustment Print Preview kholne mein masla aya. App refresh karke dobara koshish karein.');}
 }
 function printAdjustmentCustomerHistory(){
 let name=(document.getElementById('adjHistoryCustomer')?.value||'').trim(),from=document.getElementById('adjFrom')?.value||'',to=document.getElementById('adjTo')?.value||'';
