@@ -2699,7 +2699,9 @@ if(save()){renderAdjustmentHistory();alert('Payment successfully saved')}
 }
   function editAdjustment(id){
 let x=(db.adjustments||[]).find(a=>String(a.id)===String(id));
-if(!x)return;
+if(!x){alert('Adjustment invoice nahi mili');return;}
+// Pehle Adjustment tab kholain, warna hidden form mein data fill hoga aur user ko nazar nahi aayega.
+gotoTab('adjustment');
 window.editingAdjustmentId=x.id;
 document.getElementById('adjDate').value=x.date||today();
 document.getElementById('adjCustomer').value=x.customer||'';
