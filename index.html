@@ -2516,28 +2516,36 @@ document.getElementById('adjustmentRows').insertAdjacentHTML('beforeend',`
 </div>`);
 }
 function updateAdjustmentRate(input){
-let name=(input.value||'').trim().toLowerCase();
-let p=(db.products||[]).find(x=>(x.name||'').trim().toLowerCase()===name);
-let row=input.closest('.adjustment-row');
-let rate=0;
-if(p){
- let batches=(db.batches||[]).filter(b=>
-  (String(b.productId)===String(p.id)||(String(b.productName||'').trim().toLowerCase()===name)) &&
-  Number(b.tp??b.netTp)>0
- ).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
- if(batches.length)rate=Number(batches[0].tp??batches[0].netTp)||0;
- if(!rate){
-  let purchases=(db.purchases||[]).filter(inv=>(inv.items||[]).some(it=>(it.name||'').trim().toLowerCase()===name))
-   .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-  for(let inv of purchases){
-   let it=(inv.items||[]).find(x=>(x.name||'').trim().toLowerCase()===name);
-   rate=Number(it&&(it.tp??it.tpRate??it.rate??it.purchaseRate??it.price))||0;
-   if(rate>0)break;
-  }
+const normName=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
+const name=normName(input.value);
+const row=input.closest('.adjustment-row');
+if(!row)return;
+const p=(db.products||[]).find(x=>normName(x.name)===name);
+let candidates=[];
+(db.batches||[]).forEach(b=>{
+ if(normName(b.productName)===name||(p&&String(b.productId)===String(p.id))){
+  let v=Number(b.tp??b.netTp)||0;if(v>0)candidates.push({date:b.date||b.purchaseDate||'',rate:v});
  }
- if(!rate&&Array.isArray(p.tpRates)&&p.tpRates.length)rate=Number(p.tpRates[p.tpRates.length-1])||0;
- if(!rate)rate=Number(p.price)||0;
+});
+(db.purchases||[]).forEach(inv=>(inv.items||[]).forEach(it=>{
+ if(normName(it.name)===name){
+  let v=Number(it.tp??it.tpRate??it.rate??it.purchaseRate??it.price)||0;
+  if(v>0)candidates.push({date:inv.date||'',rate:v});
+ }
+}));
+(db.productEntries||[]).forEach(it=>{
+ if(normName(it.name)===name){
+  let v=Number(it.tp??it.price??it.rate)||0;
+  if(v>0)candidates.push({date:it.date||'',rate:v});
+ }
+});
+let rate=0;
+if(candidates.length){
+ candidates.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ rate=candidates[0].rate;
 }
+if(!rate&&p&&Array.isArray(p.tpRates)&&p.tpRates.length)rate=Number(p.tpRates[p.tpRates.length-1])||0;
+if(!rate&&p)rate=Number(p.price)||0;
 row.querySelector('.adj-rate').value=rate.toFixed(2);
 calcAdjustmentRow(row);
 }
