@@ -575,23 +575,12 @@ grid-template-columns:repeat(2,minmax(0,1fr))!important;
 #ahtPrintPreview h2{text-align:center;color:#526273;margin:0 0 18px}
 #ahtPrintPreview table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}
 #ahtPrintPreview th,#ahtPrintPreview td{border:1px solid #ccd5dd;padding:8px;text-align:left}
-#ahtPrintPreview table{table-layout:fixed;width:100%}
-#ahtPrintPreview table th,#ahtPrintPreview table td{font-size:10px;padding:5px 3px;overflow-wrap:normal;word-break:normal}
-#ahtPrintPreview table th:first-child,#ahtPrintPreview table td:first-child{width:16%;white-space:normal;overflow-wrap:anywhere}
-#ahtPrintPreview table th:nth-child(2),#ahtPrintPreview table td:nth-child(2){width:8%;white-space:nowrap}
-#ahtPrintPreview table th:nth-child(3),#ahtPrintPreview table td:nth-child(3){width:13%;white-space:nowrap}
-#ahtPrintPreview table th:nth-child(4),#ahtPrintPreview table td:nth-child(4){width:15%;white-space:nowrap}
-#ahtPrintPreview table th:nth-child(5),#ahtPrintPreview table td:nth-child(5){width:9%;white-space:nowrap}
-#ahtPrintPreview table th:nth-child(6),#ahtPrintPreview table td:nth-child(6){width:19%;white-space:nowrap}
-#ahtPrintPreview table th:nth-child(7),#ahtPrintPreview table td:nth-child(7){width:20%;white-space:nowrap}
-#ahtPrintPreview tfoot th{white-space:nowrap;font-size:9px;padding:5px 2px}
-#ahtPrintPreview .aht-print-paper table{width:100%!important;table-layout:fixed!important;box-sizing:border-box!important}
-#ahtPrintPreview .aht-print-paper table th,#ahtPrintPreview .aht-print-paper table td{box-sizing:border-box!important;white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;font-size:8px!important;padding:4px 2px!important;letter-spacing:-.2px}
-#ahtPrintPreview .aht-print-paper table th:first-child,#ahtPrintPreview .aht-print-paper table td:first-child{white-space:normal!important;word-break:normal!important;font-size:8px!important}
-#ahtPrintPreview .aht-print-paper table tfoot th{font-size:8px!important;white-space:nowrap!important}
-#ahtPrintPreview .aht-invoice-totals{margin-top:26px;text-align:right;font-size:16px;line-height:1.9}
-@media print{#ahtPrintPreview .aht-print-paper{padding:10px!important}#ahtPrintPreview .aht-print-paper table th,#ahtPrintPreview .aht-print-paper table td{font-size:8px!important;padding:3px 1px!important}}
-@media print{#ahtPrintPreview table th,#ahtPrintPreview table td{font-size:9px!important;padding:4px 2px!important}#ahtPrintPreview table th:first-child,#ahtPrintPreview table td:first-child{white-space:normal!important}}
+#ahtPrintPreview table{width:100%;table-layout:auto;border-collapse:collapse}
+#ahtPrintPreview .aht-print-paper table th,#ahtPrintPreview .aht-print-paper table td{box-sizing:border-box;font-size:8px;padding:4px 2px;white-space:nowrap;word-break:normal;overflow-wrap:normal}
+#ahtPrintPreview .aht-print-paper table th:first-child,#ahtPrintPreview .aht-print-paper table td:first-child{white-space:normal;min-width:72px}
+#ahtPrintPreview .aht-print-paper table tfoot th{font-size:8px;white-space:nowrap;padding:4px 2px}
+#ahtPrintPreview .aht-invoice-totals{text-align:right;line-height:1.9;margin-top:18px;font-size:16px}
+@media print{#ahtPrintPreview .aht-print-paper{padding:10px!important}#ahtPrintPreview .aht-print-paper table th,#ahtPrintPreview .aht-print-paper table td{font-size:8px!important;padding:3px 2px!important}} 
 #ahtPrintPreview th{background:#edf2f6}
 #ahtPrintPreview .aht-invoice-meta{display:flex;justify-content:space-between;gap:16px;margin:20px 0}
 #ahtPrintPreview .aht-invoice-meta strong{font-size:18px}
