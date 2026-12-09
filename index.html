@@ -575,6 +575,10 @@ grid-template-columns:repeat(2,minmax(0,1fr))!important;
 #ahtPrintPreview h2{text-align:center;color:#526273;margin:0 0 18px}
 #ahtPrintPreview table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}
 #ahtPrintPreview th,#ahtPrintPreview td{border:1px solid #ccd5dd;padding:8px;text-align:left}
+#ahtPrintPreview table{table-layout:auto}
+#ahtPrintPreview table th:nth-child(n+2),#ahtPrintPreview table td:nth-child(n+2){white-space:nowrap;font-size:10px;padding:5px 3px}
+#ahtPrintPreview table th:first-child,#ahtPrintPreview table td:first-child{min-width:88px;white-space:normal}
+@media print{#ahtPrintPreview table th,#ahtPrintPreview table td{font-size:9px!important;padding:4px 2px!important;white-space:nowrap!important}#ahtPrintPreview table th:first-child,#ahtPrintPreview table td:first-child{white-space:normal!important}}
 #ahtPrintPreview th{background:#edf2f6}
 #ahtPrintPreview .aht-invoice-meta{display:flex;justify-content:space-between;gap:16px;margin:20px 0}
 #ahtPrintPreview .aht-invoice-meta strong{font-size:18px}
