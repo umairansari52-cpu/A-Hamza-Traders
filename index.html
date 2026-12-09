@@ -3609,10 +3609,29 @@ window.ahtShowReceivedPayments=function(){
     .sort(function(a,b){return String(a.p.date||'').localeCompare(String(b.p.date||''))||a.index-b.index;});
   panel.style.display='block';
   if(!payments.length){host.innerHTML='<p class="muted">Is customer ki koi Received Payment record nahi mili.</p>';return;}
-  host.innerHTML='<p><b>Customer:</b> '+esc(customer.name)+'</p><table><thead><tr><th>Check ✔</th><th>Date</th><th>Description</th><th>Received Amount (Rs)</th></tr></thead><tbody>'+
-    payments.map(function(x){return '<tr><td><input type="checkbox" aria-label="Select payment" style="width:20px;height:20px"></td><td>'+esc(x.p.date||'')+'</td><td>'+esc(x.p.note||'Payment received')+'</td><td>'+money(x.p.amount||0)+'</td></tr>';}).join('')+
-    '</tbody></table><p class="muted">✔ صرف نشان لگانے کے لیے ہے؛ اصل payment record میں کوئی تبدیلی نہیں ہوگی۔</p>';
+  host.innerHTML='<p><b>Customer:</b> '+esc(customer.name)+'</p><table><thead><tr><th>Check ✔</th><th>Date</th><th>Description</th><th>Received Amount (Rs)</th><th>Action</th></tr></thead><tbody>'+
+    payments.map(function(x){return '<tr><td><input type="checkbox" aria-label="Select payment" style="width:20px;height:20px"></td><td>'+esc(x.p.date||'')+'</td><td>'+esc(x.p.note||'Payment received')+'</td><td>'+money(x.p.amount||0)+'</td><td><button type="button" class="secondary" onclick="ahtEditReceivedPayment('+x.index+')">Edit</button></td></tr>';}).join('')+
+    '</tbody></table><p class="muted">Edit سے تاریخ، تفصیل اور وصول شدہ رقم تبدیل کر سکتے ہیں۔</p>';
   panel.scrollIntoView({behavior:'smooth',block:'start'});
+};
+window.ahtEditReceivedPayment=function(index){
+  var p=(db.payments||[])[index];
+  if(!p){alert('Payment record nahi mili.');return;}
+  var date=prompt('Payment date (YYYY-MM-DD)',p.date||today());
+  if(date===null)return;
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert('Date YYYY-MM-DD format mein enter karein.');return;}
+  var amountText=prompt('Received amount (Rs)',String(p.amount||0));
+  if(amountText===null)return;
+  var amount=Number(amountText);
+  if(!Number.isFinite(amount)||amount<=0){alert('Valid received amount enter karein.');return;}
+  var note=prompt('Description / Note',p.note||'');
+  if(note===null)return;
+  p.date=date;p.amount=amount;p.note=note.trim();
+  if(save()){
+    renderLedger();renderCustomerList();renderAllCustomerLedger();
+    window.ahtShowReceivedPayments();
+    alert('Received payment update ho gayi.');
+  }
 };
 </script>
 
