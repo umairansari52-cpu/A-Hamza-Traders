@@ -1355,13 +1355,13 @@ totals.openingValue+=openingValue;totals.purchaseValue+=purchaseValue;totals.sal
 return '<tr><td>'+esc(p.name)+'</td><td>'+money(opening)+'</td><td>'+money(purchase)+'</td><td>'+money(sale)+'</td><td>'+money(closing)+'</td></tr>';
 }).join('')||'<tr><td colspan="5">No products</td></tr>';
 document.getElementById('plRows').innerHTML=rows;
-const table=document.querySelector('#productsLedger table');
+const table=document.getElementById('plRows')?.closest('table');
 let tfoot=table.querySelector('tfoot');if(!tfoot){tfoot=document.createElement('tfoot');table.appendChild(tfoot)}
 tfoot.innerHTML='<tr><th>T.P Value</th><th>'+money(totals.openingValue)+'</th><th>'+money(totals.purchaseValue)+'</th><th>'+money(totals.saleValue)+'</th><th>'+money(totals.closingValue)+'</th></tr>';
 }
 function printProductsLedger(){
 renderProductsLedger();
-let table=document.querySelector('#productsLedger table');
+let table=document.getElementById('plRows')?.closest('table');
 let content='<table>'+table.querySelector('thead').outerHTML+table.querySelector('tbody').outerHTML+(table.querySelector('tfoot')?table.querySelector('tfoot').outerHTML:'')+'</table>';
 openPrintPage('Products Ledger',content);
 }
