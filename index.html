@@ -584,6 +584,17 @@ grid-template-columns:repeat(2,minmax(0,1fr))!important;
 #ahtPrintPreview th{background:#edf2f6}
 #ahtPrintPreview .aht-invoice-meta{display:flex;justify-content:space-between;gap:16px;margin:20px 0}
 #ahtPrintPreview .aht-invoice-meta strong{font-size:18px}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper{width:100%;max-width:100%;padding:12px}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table{width:100%!important;max-width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:7px!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th,#ahtPrintPreview.aht-invoice-print .aht-print-paper table td{box-sizing:border-box!important;min-width:0!important;padding:3px 1px!important;font-size:7px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(1),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(1){width:24%!important;text-align:left!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(2),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(2){width:11%!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(3),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(3){width:8%!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(4),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(4){width:14%!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(5),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(5){width:9%!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(6),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(6){width:16%!important}
+#ahtPrintPreview.aht-invoice-print .aht-print-paper table th:nth-child(7),#ahtPrintPreview.aht-invoice-print .aht-print-paper table td:nth-child(7){width:18%!important}
+@media print{@page{size:A4 landscape;margin:5mm}#ahtPrintPreview.aht-invoice-print .aht-print-paper{width:100%!important;max-width:none!important;padding:0!important;margin:0!important}#ahtPrintPreview.aht-invoice-print .aht-print-paper table{width:100%!important;table-layout:fixed!important}#ahtPrintPreview.aht-invoice-print .aht-print-paper table th,#ahtPrintPreview.aht-invoice-print .aht-print-paper table td{font-size:7px!important;padding:2px 1px!important;white-space:normal!important;overflow-wrap:anywhere!important}}
 #ahtPrintPreview .aht-invoice-totals{text-align:right;line-height:1.9;margin-top:18px}
 @media print{body>*:not(#ahtPrintPreview){display:none!important}#ahtPrintPreview{position:static!important;inset:auto!important;overflow:visible!important;padding:0!important;background:white!important}#ahtPrintPreview .aht-print-toolbar{display:none!important}#ahtPrintPreview .aht-print-paper{max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;box-shadow:none!important}#ahtPrintPreview table{page-break-inside:auto}#ahtPrintPreview tr{page-break-inside:avoid;page-break-after:auto}}
 
@@ -1441,7 +1452,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementB
 if(db.debitCreditOpening!==0){let openingInput=document.getElementById('dcOpening');if(openingInput){openingInput.value=db.debitCreditOpening;openingInput.readOnly=true}}
 function showPrintPreview(title,content,invoiceData){
   let old=document.getElementById('ahtPrintPreview');if(old)old.remove();
-  let layer=document.createElement('div');layer.id='ahtPrintPreview';const printTitle=String(title||'').toLowerCase();if(printTitle.includes('profit summary'))layer.classList.add('aht-profit-print');if(printTitle.includes('sales reports')||printTitle.includes('purchase report'))layer.classList.add('aht-sales-purchase-print');if(printTitle.includes('date-wise reports'))layer.classList.add('aht-datewise-print');if(printTitle.includes('products details'))layer.classList.add('aht-products-details-print');
+  let layer=document.createElement('div');layer.id='ahtPrintPreview';if(invoiceData)layer.classList.add('aht-invoice-print');const printTitle=String(title||'').toLowerCase();if(printTitle.includes('profit summary'))layer.classList.add('aht-profit-print');if(printTitle.includes('sales reports')||printTitle.includes('purchase report'))layer.classList.add('aht-sales-purchase-print');if(printTitle.includes('date-wise reports'))layer.classList.add('aht-datewise-print');if(printTitle.includes('products details'))layer.classList.add('aht-products-details-print');
   layer.innerHTML=`<div class="aht-print-toolbar no-print"><b>${esc(title)}</b><div><button type="button" id="ahtPrintNow">پرنٹ / PDF</button>${invoiceData?'<button type="button" id="ahtDownloadPdf">PDF ڈاؤن لوڈ</button>':''}<button type="button" id="ahtClosePreview">بند کریں</button></div></div><article class="aht-print-paper"><h1>A.HAMZA TRADERS</h1><h2>${esc(title)}</h2>${content}</article>`;
   document.body.appendChild(layer);
   layer.querySelector('#ahtPrintNow').onclick=()=>{try{window.print()}catch(e){alert('پرنٹ کھولنے میں مسئلہ آیا۔ براہِ کرم دوبارہ کوشش کریں۔')}};
