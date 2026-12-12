@@ -1047,7 +1047,7 @@ startProductAutocomplete();
 <h2>Add Product</h2>
 <div class="grid">
 <div><label>Product Name</label><input id="prName" list="productList"><datalist id="productList"></datalist></div>
-<div><label>Company Name</label><input id="prCompany" placeholder="Company name"></div>
+<div><label>Company Name</label><input id="prCompany" list="companyList" placeholder="Company name" onfocus="refreshCompanyList()"><datalist id="companyList"></datalist></div>
 <div><label>Pack / Unit</label><input id="prUnit" placeholder="Box / Strip / Bottle"></div>
 <div><label>T.P. Rate (Rs)</label><input id="prPrice" type="number" min="0" step=".01"></div>
 <div><label>Opening Stock</label><input id="prStock" type="number" min="0" step=".01" value="0"></div>
@@ -1783,13 +1783,25 @@ function renderBookingNameMasters(){
  setSel('sOrderSupplier',suppliers,'Supplier');setSel('smsOrderSupplier',suppliers,'Supplier');
 }
 function addCustomer(){let name=document.getElementById('cName').value.trim();if(!name){alert('Enter customer name');return}ensureCustomer(name,document.getElementById('cPhone').value.trim());let c=db.customers.find(x=>x.name.toLowerCase()===name.toLowerCase());c.address=document.getElementById('cAddress').value;document.getElementById('cName').value='';document.getElementById('cPhone').value='';document.getElementById('cAddress').value='';save()}
+function refreshCompanyList(){
+ db.companies=Array.isArray(db.companies)?db.companies:[];
+ (db.products||[]).forEach(p=>{let n=String(p.company||'').trim();if(n&&!db.companies.some(c=>String(c).toLowerCase()===n.toLowerCase()))db.companies.push(n)});
+ db.companies=[...new Map(db.companies.map(c=>[String(c).trim().toLowerCase(),String(c).trim()]).filter(x=>x[1])).values()].sort((a,b)=>a.localeCompare(b));
+ let list=document.getElementById('companyList');if(list)list.innerHTML=db.companies.map(c=>'<option value="'+esc(c)+'"></option>').join('');
+}
 function addProduct(){
 let name=document.getElementById('prName').value.trim();
 if(!name){alert('Enter product name');return}
 let p=db.products.find(x=>x.name.toLowerCase()===name.toLowerCase());
 if(!p){p={id:Date.now()+Math.random(),name,stock:0,cost:0,price:0,unit:'Unit',tpRates:[]};db.products.push(p)}
 if(!Array.isArray(p.tpRates))p.tpRates=[];
-p.company=document.getElementById('prCompany').value.trim()||p.company||'';
+let companyInput=document.getElementById('prCompany').value.trim();
+if(companyInput){
+ refreshCompanyList();
+ let matched=db.companies.find(c=>c.toLowerCase()===companyInput.toLowerCase());
+ p.company=matched||companyInput;
+ if(!matched)db.companies.push(companyInput);
+}else p.company=p.company||'';
 p.unit=document.getElementById('prUnit').value||p.unit||'Unit';
 let tp=+document.getElementById('prPrice').value||0,opening=+document.getElementById('prStock').value||0;
 if(tp>0){if(!p.tpRates.some(x=>Math.abs((+x||0)-tp)<0.005))p.tpRates.push(tp);p.price=tp;if(!p.cost)p.cost=tp;}
