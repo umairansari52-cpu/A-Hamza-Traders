@@ -3130,11 +3130,11 @@ function printProductsCompanyList(){
   if(!rates.length&&Number(p.price)>0)rates.push(Number(p.price));
   const rateText=rates.length?rates.map(x=>'Rs '+money(x)).join(' / '):'—';
   total++;
-  const salesRates=(db.sales||[]).filter(inv=>(inv.items||[]).some(it=>String(it.name||'').trim().toLowerCase()===String(p.name||'').trim().toLowerCase())).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-  let retail=Number(p.retailPrice??p.retail??p.salePrice??0)||0;
-  if(!retail){for(const inv of salesRates){const it=(inv.items||[]).find(x=>String(x.name||'').trim().toLowerCase()===String(p.name||'').trim().toLowerCase()&&Number(x.rate??x.price)>0);if(it){retail=Number(it.rate??it.price);break;}}}
+  // Retail rate is calculated from T.P. by reversing the 15% trade margin:
+  // T.P. = 85% of Retail, therefore Retail = T.P. / 0.85.
+  const retailText=rates.length?rates.map(tp=>'Rs '+money(tp/0.85)).join(' / '):'—';
   total++;
-  return '<tr><td>'+(i+1)+'</td><td>'+esc(p.company||'Company Not Added')+'</td><td>'+esc(p.name||'')+'</td><td>'+rateText+'</td><td>'+(retail>0?'Rs '+money(retail):'—')+'</td></tr>';
+  return '<tr><td>'+(i+1)+'</td><td>'+esc(p.company||'Company Not Added')+'</td><td>'+esc(p.name||'')+'</td><td>'+rateText+'</td><td>'+retailText+'</td></tr>';
  }).join('');
  const content='<p><b>Company:</b> '+esc(selected||'All Companies')+'<br><b>Total Products:</b> '+total+'</p><table><thead><tr><th>Company Name</th><th>Product Name</th><th>Product T.P.</th><th>Product Retail</th></tr></thead><tbody>'+rows+'</tbody></table>';
  openPrintPage('Products List - T.P. & Retail Rates',content);
