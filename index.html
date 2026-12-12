@@ -1047,6 +1047,7 @@ startProductAutocomplete();
 <h2>Add Product</h2>
 <div class="grid">
 <div><label>Product Name</label><input id="prName" list="productList"><datalist id="productList"></datalist></div>
+<div><label>Company Name</label><input id="prCompany" placeholder="Company name"></div>
 <div><label>Pack / Unit</label><input id="prUnit" placeholder="Box / Strip / Bottle"></div>
 <div><label>T.P. Rate (Rs)</label><input id="prPrice" type="number" min="0" step=".01"></div>
 <div><label>Opening Stock</label><input id="prStock" type="number" min="0" step=".01" value="0"></div>
@@ -1788,12 +1789,13 @@ if(!name){alert('Enter product name');return}
 let p=db.products.find(x=>x.name.toLowerCase()===name.toLowerCase());
 if(!p){p={id:Date.now()+Math.random(),name,stock:0,cost:0,price:0,unit:'Unit',tpRates:[]};db.products.push(p)}
 if(!Array.isArray(p.tpRates))p.tpRates=[];
+p.company=document.getElementById('prCompany').value.trim()||p.company||'';
 p.unit=document.getElementById('prUnit').value||p.unit||'Unit';
 let tp=+document.getElementById('prPrice').value||0,opening=+document.getElementById('prStock').value||0;
 if(tp>0){if(!p.tpRates.some(x=>Math.abs((+x||0)-tp)<0.005))p.tpRates.push(tp);p.price=tp;if(!p.cost)p.cost=tp;}
 if(opening>0){p.stock=(+p.stock||0)+opening;db.batches ||= [];let existing=db.batches.find(b=>String(b.productId)===String(p.id)&&b.kind==='existing');if(existing){existing.qty=(+existing.qty||0)+opening;existing.remaining=(+existing.remaining||0)+opening}else db.batches.push({id:'existing-'+p.id+'-'+Date.now(),productId:p.id,productName:p.name,tp:null,qty:opening,remaining:opening,kind:'existing'});}
 db.productEntries ||= [];db.productEntries.unshift({date:today(),name:p.name,unit:p.unit,tp,opening});
-if(!save())return;['prName','prUnit','prPrice'].forEach(id=>document.getElementById(id).value='');document.getElementById('prStock').value=0;renderProducts();alert('Product / T.P. rate saved.');
+if(!save())return;['prName','prCompany','prUnit','prPrice'].forEach(id=>document.getElementById(id).value='');document.getElementById('prStock').value=0;renderProducts();alert('Product / T.P. rate saved.');
 }
 function balance(c){return db.sales.filter(x=>String(x.customerId)===String(c.id)).reduce((a,x)=>a+x.due,0)-db.payments.filter(x=>String(x.customerId)===String(c.id)).reduce((a,x)=>a+x.amount,0)}
 function recordPayment(){
