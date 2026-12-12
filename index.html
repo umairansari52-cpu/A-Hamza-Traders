@@ -770,7 +770,7 @@ startProductAutocomplete();
 <button data-tab="backup"><span class="nav-icon">📂</span><br>Backup</button>
 <details><summary><span class="nav-icon">📊</span><br>Reports</summary><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%">
 <button data-tab="customers" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal" >Customers</button>
-<button data-tab="salesPurchaseReports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">📑 Sales & Purchase Reports</button><button data-tab="productDetails" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">💊 Products Details</button><button data-tab="detailReports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">📅 Date-wise Reports</button>
+<button data-tab="salesPurchaseReports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">📑 Sales & Purchase Reports</button><button data-tab="productDetails" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">💊 Products Details</button><button data-tab="detailReports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">📅 Date-wise Reports</button><button data-tab="companySales" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">🏢 Company Sales</button>
 <button data-tab="reports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal" >Profit Reports</button>
 <button data-tab="businessReports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal" >Daily Summary & Outstanding</button>
 <button data-tab="supplierLedger" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal" >🚚 Supplier Ledger</button>
@@ -1240,6 +1240,27 @@ startProductAutocomplete();
 <div class="card"><h3>Sales Details</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Sales Invoice</th><th>Type</th><th>Customer</th><th>Phone</th><th>Product</th><th>Qty Sold</th><th>Return Qty</th><th>Net Qty</th><th>Rate / TP</th><th>Discount %</th><th>Net Amount (Rs)</th></tr></thead><tbody id="pdSalesRows"></tbody><tfoot><tr><th colspan="6">Total Sales</th><th id="pdSoldQty">0</th><th id="pdReturnQty">0</th><th id="pdNetQty">0</th><th>—</th><th>—</th><th id="pdSalesTotal">0.00</th></tr></tfoot></table></div></div>
 <div class="card"><h3>Customer Details</h3><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Invoices</th><th>Net Qty</th><th>Net Sales (Rs)</th></tr></thead><tbody id="pdCustomerRows"></tbody><tfoot><tr><th colspan="3">Total</th><th id="pdCustomerQty">0</th><th id="pdCustomerTotal">0.00</th></tr></tfoot></table></div></div>
 <div class="card"><h3>Return Details</h3><div class="tablewrap"><table><thead><tr><th>Return Date</th><th>Sales Invoice</th><th>Customer</th><th>Product</th><th>Return Qty</th><th>Return Amount (Rs)</th></tr></thead><tbody id="pdReturnRows"></tbody><tfoot><tr><th colspan="4">Total Returns</th><th id="pdReturnTotalQty">0</th><th id="pdReturnTotalAmount">0.00</th></tr></tfoot></table></div></div>
+</section>
+<section id="companySales" class="tab">
+<div class="card">
+<h2>Company Sales Report</h2>
+<p class="muted">Company ke hisaab se sold products, quantity aur sales amount dekhein.</p>
+<div class="grid">
+<div><label>Date From</label><input type="date" id="csFrom"></div>
+<div><label>Date To</label><input type="date" id="csTo"></div>
+<div><label>Company Name</label><input id="csCompany" list="csCompanyList" placeholder="All Companies"><datalist id="csCompanyList"></datalist></div>
+</div>
+<div class="actions no-print">
+<button class="secondary" onclick="clearCompanySalesFilters()">All Dates / All Companies</button>
+<button class="primary" onclick="renderCompanySales()">Show Report</button>
+<button class="secondary" onclick="printCompanySales()">Print Preview / PDF</button>
+</div>
+</div>
+<div class="card"><div class="tablewrap"><table>
+<thead><tr><th>Company</th><th>Product</th><th>Qty Sold</th><th>Return Qty</th><th>Net Qty</th><th>Sales Amount (Rs)</th></tr></thead>
+<tbody id="csRows"><tr><td colspan="6">Show Report dabayein.</td></tr></tbody>
+<tfoot><tr><th colspan="2">Grand Total</th><th id="csSoldQty">0</th><th id="csReturnQty">0</th><th id="csNetQty">0</th><th id="csAmount">0.00</th></tr></tfoot>
+</table></div></div>
 </section>
   <section id="productsLedger" class="tab">
 <div class="card">
@@ -2316,6 +2337,48 @@ function populateSalesPurchaseReportSearches(){
  const pd=document.getElementById('spReportProductNames'),sd=document.getElementById('spReportPartyNames');
  if(pd)pd.innerHTML=products.map(x=>'<option value="'+esc(x)+'"></option>').join('');
  if(sd)sd.innerHTML=parties.map(x=>'<option value="'+esc(x)+'"></option>').join('');
+}
+function clearCompanySalesFilters(){
+ ['csFrom','csTo','csCompany'].forEach(id=>{let e=document.getElementById(id);if(e)e.value=''});
+ renderCompanySales();
+}
+function renderCompanySales(){
+ const from=document.getElementById('csFrom')?.value||'',to=document.getElementById('csTo')?.value||'';
+ const selected=(document.getElementById('csCompany')?.value||'').trim().toLowerCase();
+ const companies=[...new Set((db.products||[]).map(p=>String(p.company||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const dl=document.getElementById('csCompanyList');if(dl)dl.innerHTML=companies.map(c=>'<option value="'+esc(c)+'"></option>').join('');
+ const productMap=new Map((db.products||[]).map(p=>[String(p.name||'').trim().toLowerCase(),String(p.company||'').trim()||'Company Not Added']));
+ const totals=new Map();
+ (db.sales||[]).forEach(inv=>{
+  const date=String(inv.date||'');if(from&&date<from)return;if(to&&date>to)return;
+  const returns=invoiceReturnStats(inv);
+  (inv.items||[]).forEach(it=>{
+   const name=String(it.name||'Unknown'),key=name.trim().toLowerCase();
+   const company=productMap.get(key)||'Company Not Added';
+   if(selected&&company.toLowerCase()!==selected)return;
+   const qty=Number(it.qty)||0;
+   const sample=/sample/i.test(String(inv.kind||''))||!!inv.sampleType||!!inv.isSample;
+   const ret=!sample?(returns.byProduct[key]||{qty:0,amount:0}):{qty:0,amount:0};
+   const gross=Number.isFinite(Number(it.net))?Number(it.net):qty*(Number(it.rate??it.tp??it.price??0)||0);
+   const amount=Math.max(0,gross-(Number(ret.amount)||0));
+   const netQty=Math.max(0,qty-(Number(ret.qty)||0));
+   const id=company+'::'+key;
+   const row=totals.get(id)||{company,name,qty:0,returnQty:0,netQty:0,amount:0};
+   row.qty+=qty;row.returnQty+=Number(ret.qty)||0;row.netQty+=netQty;row.amount+=amount;totals.set(id,row);
+  });
+ });
+ const rows=[...totals.values()].sort((a,b)=>a.company.localeCompare(b.company)||a.name.localeCompare(b.name));
+ const sum=(k)=>rows.reduce((a,x)=>a+x[k],0);
+ const body=document.getElementById('csRows');
+ if(body)body.innerHTML=rows.map(x=>'<tr><td>'+esc(x.company)+'</td><td>'+esc(x.name)+'</td><td>'+money(x.qty)+'</td><td>'+money(x.returnQty)+'</td><td>'+money(x.netQty)+'</td><td>'+money(x.amount)+'</td></tr>').join('')||'<tr><td colspan="6">No sales found for selected filters.</td></tr>';
+ [['csSoldQty','qty'],['csReturnQty','returnQty'],['csNetQty','netQty'],['csAmount','amount']].forEach(([id,k])=>{let e=document.getElementById(id);if(e)e.textContent=money(sum(k))});
+}
+function printCompanySales(){
+ renderCompanySales();
+ const from=document.getElementById('csFrom')?.value||'All Dates',to=document.getElementById('csTo')?.value||'All Dates',company=document.getElementById('csCompany')?.value||'All Companies';
+ const table=document.querySelector('#companySales table');
+ if(!table){alert('Report table nahi mili.');return}
+ openPrintPage('Company Sales Report','<p><b>Date From:</b> '+esc(from)+' &nbsp; <b>Date To:</b> '+esc(to)+'<br><b>Company:</b> '+esc(company)+'</p>'+table.outerHTML);
 }
 function showSalesPurchaseReport(type){
  salesPurchaseReportType=type==='purchase'?'purchase':'sales';
