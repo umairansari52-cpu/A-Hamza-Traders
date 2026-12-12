@@ -3115,9 +3115,11 @@ if(b.dataset.a==='pd')deletePurchase(i);
 function refreshProductPrintCompanies(){
  const select=document.getElementById('prPrintCompany');if(!select)return;
  const current=select.value;
- const companies=[...new Set((db.products||[]).map(p=>String(p.company||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const all=[...(db.companies||[]),...(db.products||[]).map(p=>p.company||'')].map(c=>String(c||'').trim()).filter(Boolean);
+ const unique=new Map();all.forEach(c=>{const key=c.toLowerCase();if(!unique.has(key))unique.set(key,c)});
+ const companies=[...unique.values()].sort((a,b)=>a.localeCompare(b));
  select.innerHTML='<option value="">All Companies</option>'+companies.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
- if(companies.includes(current))select.value=current;
+ if(companies.some(c=>c.toLowerCase()===String(current).toLowerCase()))select.value=companies.find(c=>c.toLowerCase()===String(current).toLowerCase());
 }
 function printProductsCompanyList(){
  refreshProductPrintCompanies();
@@ -3143,7 +3145,7 @@ function editProduct(i){let p=db.products[i];if(!p)return;let oldName=p.name,new
 function addProductTP(i){let p=db.products[i];if(!p)return;let value=prompt('New T.P. Rate for '+p.name+' (Rs):');if(value===null)return;let tp=Number(value);if(!Number.isFinite(tp)||tp<=0){alert('Valid T.P. rate enter karein.');return}p.tpRates ||= [];if(!p.tpRates.some(x=>Math.abs((+x||0)-tp)<0.005))p.tpRates.push(tp);p.price=tp;if(!p.cost)p.cost=tp;if(save())alert('New T.P. rate saved.')}
 function editProductTP(i,oldTP){let p=db.products[i];if(!p)return;let value=prompt('New T.P. rate for '+p.name+':',oldTP);if(value===null)return;let tp=Number(value);if(!Number.isFinite(tp)||tp<=0){alert('Valid T.P. rate enter karein.');return}p.tpRates ||= [];let at=p.tpRates.findIndex(x=>Math.abs((+x||0)-oldTP)<0.005);if(at<0){alert('Yeh T.P. saved rate list mein nahi mili; batch history ko edit nahi kiya.');return}if(p.tpRates.some((x,j)=>j!==at&&Math.abs((+x||0)-tp)<0.005)){alert('Yeh T.P. pehle se mojood hai.');return}p.tpRates[at]=tp;if(Math.abs((+p.price||0)-oldTP)<0.005)p.price=tp;if(save())alert('T.P. rate update ho gayi. Purane purchase batches/invoices ki history mehfooz hai.')}
 function deleteProductTP(i,tp){let p=db.products[i];if(!p)return;if(!confirm('Rs '+money(tp)+' T.P. ko saved rate list se delete karein? Purane purchase batches aur invoices mehfooz rahenge.'))return;p.tpRates=(p.tpRates||[]).filter(x=>Math.abs((+x||0)-tp)>=0.005);if(Math.abs((+p.price||0)-tp)<0.005)p.price=+(p.tpRates[p.tpRates.length-1]||0);if(save())alert('T.P. saved rate list se delete ho gayi. Purani batch history change nahi hui.')}
-function renderAll(){renderCustomerList();renderSampleHistory();if(document.getElementById("smProduct"))filterSampleProducts();renderExpenseInvoices();renderLists();renderProducts();renderLedgerOptions();renderSupplierOptions();renderReports();renderDetailReports();fillDatalists();renderDashboard();renderAdjustmentHistory();renderDebitCredit();if(document.getElementById("dailyReportDate")&&!document.getElementById("dailyReportDate").value)document.getElementById("dailyReportDate").value=today();renderBusinessReports()}
+function renderAll(){renderCustomerList();renderSampleHistory();if(document.getElementById("smProduct"))filterSampleProducts();renderExpenseInvoices();renderLists();renderProducts();renderLedgerOptions();renderSupplierOptions();renderReports();renderDetailReports();fillDatalists();renderDashboard();renderAdjustmentHistory();renderDebitCredit();if(document.getElementById("dailyReportDate")&&!document.getElementById("dailyReportDate").value)document.getElementById("dailyReportDate").value=today();renderBusinessReports();refreshProductPrintCompanies()}
 
 </script>
 <script>
