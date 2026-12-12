@@ -1442,7 +1442,7 @@ alert('Opening Stock updated');
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));try{if(typeof window.ahtScheduleCloudSync==='function')window.ahtScheduleCloudSync()}catch(syncScheduleError){console.warn('Cloud sync scheduling failed:',syncScheduleError)}try{renderAll()}catch(renderError){console.error('Display refresh error after save:',renderError)}return true}catch(e){console.error('Storage save failed:',e);alert('Save failed: device storage may be full or unavailable. Export a backup and free storage.');return false}}
 function money(n){return (Number(n)||0).toLocaleString('en-PK',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function today(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function esc(s){s=String(s??'');if(/^\d{4}-\d{2}-\d{2}$/.test(s))s=s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4);return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function nextNo(prefix,arr){return prefix+'-'+String(arr.length+1).padStart(5,'0')}
 function nextSeriesNo(prefix,arr){let max=0;(arr||[]).forEach(x=>{let m=String(x.no||'').match(/(\d+)\s*$/);if(m)max=Math.max(max,Number(m[1])||0)});return prefix+'-'+String(max+1).padStart(5,'0')}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');const target=document.getElementById(b.dataset.tab);target.classList.add('active');document.querySelectorAll('nav details[open]').forEach(d=>d.removeAttribute('open'));renderAll();setTimeout(()=>{if(target)target.scrollIntoView({behavior:'smooth',block:'start'});},80)});
@@ -3571,7 +3571,7 @@ width:100%!important;
  function status(msg){const x=el('ahtCloudStatus');if(x)x.textContent=msg}
  function authStatus(msg){const x=el('ahtCloudAuthStatus');if(x)x.textContent=msg}
  const LAST_SYNC_KEY='AHT_LAST_AUTO_CLOUD_SYNC';
- function showLastAutoSync(){const x=el('ahtCloudLastSync');if(!x)return;const v=localStorage.getItem(LAST_SYNC_KEY);x.textContent=v?'Last Auto Sync: '+new Date(v).toLocaleString('en-PK',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Karachi'})+' (Pakistan time)':'Last Auto Sync: Abhi tak koi successful auto sync nahi hua.'}
+ function showLastAutoSync(){const x=el('ahtCloudLastSync');if(!x)return;const v=localStorage.getItem(LAST_SYNC_KEY);if(!v){x.textContent='Last Auto Sync: Abhi tak koi successful auto sync nahi hua.';return}const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).formatToParts(new Date(v));const get=t=>parts.find(p=>p.type===t)?.value||'';x.textContent='Last Auto Sync: '+get('day')+'-'+get('month')+'-'+get('year')+' '+get('hour')+':'+get('minute')+' '+get('dayPeriod')+' (Pakistan time)'}
  function markAutoSync(){const now=new Date().toISOString();localStorage.setItem(LAST_SYNC_KEY,now);showLastAutoSync()}
  function showCloudView(signedIn){
    const sign=el('ahtCloudSignInPanel'),database=el('ahtCloudDatabasePanel');
