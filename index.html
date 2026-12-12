@@ -785,6 +785,9 @@ startProductAutocomplete();
 <button data-tab="ledger"><span class="nav-icon">👥</span><br>Customer Ledger</button>
 <button data-tab="customerReturn"><span class="nav-icon">↩️</span><br>Return</button>
 <button data-tab="productsLedger"><span class="nav-icon">📦</span><br>Products Ledger</button></div>
+<div style="display:grid;grid-template-columns:1fr;gap:7px;margin-top:8px">
+<button data-tab="userManagement" class="secondary">👤 User Management</button>
+</div>
 </nav><main>
 <section id="dashboard" class="tab active">
 <div class="card"><h2>Welcome to A.Hamza Traders</h2><div class="muted">Proprietor: M. Umair</div><p>Medicine Wholesaler & Retailers</p></div>
@@ -1312,6 +1315,72 @@ startProductAutocomplete();
 <div class="tablewrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Outstanding (Rs)</th></tr></thead><tbody id="outstandingRows"></tbody><tfoot><tr><th colspan="2">Grand Total</th><th id="outstandingGrand">0.00</th></tr></tfoot></table></div>
 </div>
 </section>
+
+<section id="userManagement" class="tab">
+<div class="card">
+<h2>👤 User Management</h2>
+<p class="muted">Yahan se naye users banayein aur har user ki permissions select karein.</p>
+<div class="grid">
+<div><label>Username</label><input id="umUsername" placeholder="New username" autocomplete="off"></div>
+<div><label>Password</label><input id="umPassword" type="password" placeholder="New password" autocomplete="new-password"></div>
+</div>
+<div class="actions" style="margin-top:12px">
+<button type="button" class="primary" onclick="ahtUserManagementNotice()">＋ Create User</button>
+<button type="button" class="danger" onclick="ahtUserManagementNotice()">Delete Selected User</button>
+</div>
+</div>
+<div class="card">
+<h3>Users List</h3>
+<div class="tablewrap"><table><thead><tr><th>Select</th><th>Username</th><th>Status</th></tr></thead><tbody id="umUserRows"><tr><td colspan="3" class="muted">Users list will appear here after User Management is connected.</td></tr></tbody></table></div>
+</div>
+<div class="card">
+<h3>Permissions — ✔️ jis option ki ijazat deni ho select karein</h3>
+<p class="muted">Neeche har module aur uske actions ki alag permission di gayi hai.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+<div class="card"><b>Invoices</b>
+<label><input type="checkbox" name="umPerm" value="sales.entry"> Sales Invoice — Entry</label>
+<label><input type="checkbox" name="umPerm" value="sales.print"> Sales Invoice — Print</label>
+<label><input type="checkbox" name="umPerm" value="purchase.entry"> Purchase Invoice — Entry</label>
+<label><input type="checkbox" name="umPerm" value="purchase.print"> Purchase Invoice — Print</label>
+<label><input type="checkbox" name="umPerm" value="sampleSales.entry"> Sample Sales — Entry</label>
+<label><input type="checkbox" name="umPerm" value="sampleSales.print"> Sample Sales — Print</label>
+<label><input type="checkbox" name="umPerm" value="samplePurchase.entry"> Sample Purchase — Entry</label>
+<label><input type="checkbox" name="umPerm" value="samplePurchase.print"> Sample Purchase — Print</label>
+</div>
+<div class="card"><b>Master & Ledgers</b>
+<label><input type="checkbox" name="umPerm" value="products.view"> Products</label>
+<label><input type="checkbox" name="umPerm" value="customers.view"> Customers</label>
+<label><input type="checkbox" name="umPerm" value="customerLedger.view"> Customer Ledger</label>
+<label><input type="checkbox" name="umPerm" value="supplierLedger.view"> Supplier Ledger</label>
+<label><input type="checkbox" name="umPerm" value="productsLedger.view"> Products Ledger</label>
+<label><input type="checkbox" name="umPerm" value="returns.view"> Returns</label>
+</div>
+<div class="card"><b>Reports & Accounts</b>
+<label><input type="checkbox" name="umPerm" value="reports.salesPurchase"> Sales & Purchase Reports</label>
+<label><input type="checkbox" name="umPerm" value="reports.productDetails"> Products Details</label>
+<label><input type="checkbox" name="umPerm" value="reports.datewise"> Date-wise Reports</label>
+<label><input type="checkbox" name="umPerm" value="reports.profit"> Profit Reports</label>
+<label><input type="checkbox" name="umPerm" value="reports.daily"> Daily Summary</label>
+<label><input type="checkbox" name="umPerm" value="reports.bookingSupplier"> Booking Supplier Detail</label>
+<label><input type="checkbox" name="umPerm" value="accounts.adjustment"> Adjustment</label>
+<label><input type="checkbox" name="umPerm" value="accounts.debitCredit"> Debit & Credit</label>
+<label><input type="checkbox" name="umPerm" value="expenses.view"> Expenses</label>
+</div>
+<div class="card"><b>Other Access & Actions</b>
+<label><input type="checkbox" name="umPerm" value="booking.print"> Booker & Supplier Printing</label>
+<label><input type="checkbox" name="umPerm" value="edit"> Edit Entries</label>
+<label><input type="checkbox" name="umPerm" value="delete"> Delete Entries</label>
+<label><input type="checkbox" name="umPerm" value="backup.local"> Local Backup & Restore</label>
+<label><input type="checkbox" name="umPerm" value="backup.cloud"> Cloud Backup</label>
+<label><input type="checkbox" name="umPerm" value="settings"> Settings</label>
+<label><input type="checkbox" name="umPerm" value="dashboard"> Dashboard</label>
+</div>
+</div>
+<div class="actions" style="margin-top:12px"><button type="button" class="primary" onclick="ahtUserManagementNotice()">Save Permissions</button></div>
+<p class="notice" style="margin-top:12px">Note: Yeh User Management ka pehla interface hai. Create, Delete aur Save Permissions abhi active nahi hain; Cloud login, shared users aur secure permissions connect karne ke baad test honge. Abhi koi username/password save nahi hota.</p>
+</div>
+</section>
+
 </main>
 <script>
 const KEY='medicine_wholesale_v1';
@@ -1447,6 +1516,7 @@ function nextNo(prefix,arr){return prefix+'-'+String(arr.length+1).padStart(5,'0
 function nextSeriesNo(prefix,arr){let max=0;(arr||[]).forEach(x=>{let m=String(x.no||'').match(/(\d+)\s*$/);if(m)max=Math.max(max,Number(m[1])||0)});return prefix+'-'+String(max+1).padStart(5,'0')}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');const target=document.getElementById(b.dataset.tab);target.classList.add('active');document.querySelectorAll('nav details[open]').forEach(d=>d.removeAttribute('open'));renderAll();setTimeout(()=>{if(target)target.scrollIntoView({behavior:'smooth',block:'start'});},80)});
 function gotoTab(id){document.querySelector(`nav button[data-tab="${id}"]`).click()}
+function ahtUserManagementNotice(){alert('User Management ka interface tayyar hai. Create, Delete aur Permissions save karne ka function Cloud security setup ke baad activate hoga.');}
 
 function loginApp(){let u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPass').value;if(u==='umair'&&p==='hamzaa'){try{sessionStorage.setItem('ahtAuthenticated','1')}catch(e){}document.body.classList.add('authenticated');document.getElementById('loginScreen').style.display='none';}else{document.getElementById('loginError').textContent='Incorrect username or password.'}}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginScreen').style.display!=='none')loginApp()});
