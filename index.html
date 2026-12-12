@@ -3133,7 +3133,6 @@ function printProductsCompanyList(){
   // Retail rate is calculated from T.P. by reversing the 15% trade margin:
   // T.P. = 85% of Retail, therefore Retail = T.P. / 0.85.
   const retailText=rates.length?rates.map(tp=>'Rs '+money(tp/0.85)).join(' / '):'—';
-  total++;
   return '<tr><td>'+(i+1)+'</td><td>'+esc(p.company||'Company Not Added')+'</td><td>'+esc(p.name||'')+'</td><td>'+rateText+'</td><td>'+retailText+'</td></tr>';
  }).join('');
  const content='<p><b>Company:</b> '+esc(selected||'All Companies')+'<br><b>Total Products:</b> '+total+'</p><table><thead><tr><th>Company Name</th><th>Product Name</th><th>Product T.P.</th><th>Product Retail</th></tr></thead><tbody>'+rows+'</tbody></table>';
