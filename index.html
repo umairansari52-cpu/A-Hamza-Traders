@@ -1055,6 +1055,17 @@ startProductAutocomplete();
 <div class="actions"><button class="primary" onclick="addProduct()">Save Product</button></div>
 </div>
 <div class="card">
+<h3>Products List Print</h3>
+<div class="grid">
+<div><label>Company</label><select id="prPrintCompany"><option value="">All Companies</option></select></div>
+</div>
+<div class="actions no-print">
+<button class="secondary" onclick="refreshProductPrintCompanies()">Refresh Companies</button>
+<button class="primary" onclick="printProductsCompanyList()">Print Preview / PDF</button>
+</div>
+<p class="muted">All Companies select karein ya kisi ek company ko select karke products aur T.P. rates ka print nikalein.</p>
+</div>
+<div class="card">
 <h3>Product Stock</h3>
 <div class="tablewrap">
 <table>
@@ -3101,6 +3112,29 @@ if(b.dataset.a==='pd')deletePurchase(i);
 
 
   function deletePurchase(i){if(!requireInvoicePassword())return;let x=db.purchases[i];if(!x)return;let batches=(db.batches||[]).filter(b=>b.purchaseNo===x.no);if(batches.some(b=>(+b.remaining||0)<(+b.qty||0))){alert('Is purchase ka kuch stock sell ho chuka hai. Purchase delete nahi ho sakti.');return}if(!batches.length){for(let it of (x.items||[])){let pr=db.products.find(p=>p.name.toLowerCase()===it.name.toLowerCase());if(!pr||(+pr.stock||0)<(+it.qty||0)){alert(it.name+': Stock kam hai. Purchase delete nahi ho sakti.');return}}}if(!confirm('Delete this purchase? Stock will be reduced.'))return;if(batches.length){batches.forEach(b=>{let pr=db.products.find(p=>p.id===b.productId);if(pr)pr.stock=Math.max(0,(+pr.stock||0)-(+b.remaining||0))});db.batches=db.batches.filter(b=>b.purchaseNo!==x.no)}else{(x.items||[]).forEach(it=>{let pr=db.products.find(p=>p.name.toLowerCase()===it.name.toLowerCase());if(pr)pr.stock=(+pr.stock||0)-(+it.qty||0)})}db.purchases.splice(i,1);save();renderAll();alert('Purchase deleted. Stock reduced.')}
+function refreshProductPrintCompanies(){
+ const select=document.getElementById('prPrintCompany');if(!select)return;
+ const current=select.value;
+ const companies=[...new Set((db.products||[]).map(p=>String(p.company||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ select.innerHTML='<option value="">All Companies</option>'+companies.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
+ if(companies.includes(current))select.value=current;
+}
+function printProductsCompanyList(){
+ refreshProductPrintCompanies();
+ const selected=document.getElementById('prPrintCompany')?.value||'';
+ const products=(db.products||[]).filter(p=>!selected||String(p.company||'').trim().toLowerCase()===selected.toLowerCase()).sort((a,b)=>String(a.company||'').localeCompare(String(b.company||''))||String(a.name||'').localeCompare(String(b.name||'')));
+ if(!products.length){alert('Is company ke products nahi mile.');return;}
+ let total=0;
+ const rows=products.map((p,i)=>{
+  const rates=[...new Set((p.tpRates||[]).map(Number).filter(x=>x>0))];
+  if(!rates.length&&Number(p.price)>0)rates.push(Number(p.price));
+  const rateText=rates.length?rates.map(x=>'Rs '+money(x)).join(' / '):'—';
+  total++;
+  return '<tr><td>'+(i+1)+'</td><td>'+esc(p.company||'Company Not Added')+'</td><td>'+esc(p.name||'')+'</td><td>'+esc(p.unit||'Unit')+'</td><td>'+rateText+'</td></tr>';
+ }).join('');
+ const content='<p><b>Company:</b> '+esc(selected||'All Companies')+'<br><b>Total Products:</b> '+total+'</p><table><thead><tr><th>S.No</th><th>Company</th><th>Product Name</th><th>Pack / Unit</th><th>T.P. Rate (Rs)</th></tr></thead><tbody>'+rows+'</tbody></table>';
+ openPrintPage('Products List - T.P. Rates',content);
+}
 function renderProducts(){let body=document.getElementById('productRows');if(!body)return;let query=(document.getElementById('prName')?.value||'').trim().toLowerCase();body.innerHTML=db.products.map((p,i)=>({p,i})).filter(z=>!query||z.p.name.toLowerCase().includes(query)).map(({p,i})=>{let batches=(db.batches||[]).filter(b=>String(b.productId)===String(p.id)||((b.productName||'').toLowerCase()===(p.name||'').toLowerCase()));let rates=[...new Set((p.tpRates||[]).map(Number).filter(x=>x>0))];let details=rates.map(tp=>'<div style="margin:3px 0">Rs '+money(tp)+' <button class="secondary" onclick="editProductTP('+i+','+tp+')">Edit</button> <button class="danger" onclick="deleteProductTP('+i+','+tp+')">Delete</button></div>').join('')||'—';let batchStock=batches.reduce((sum,b)=>sum+(+b.remaining||0),0);let stockDetails=batchStock>0?'Batch stock: '+money(batchStock)+' available':'';return `<tr><td>${esc(p.name)}</td><td>${esc(p.unit||'Unit')}</td><td>${money(p.stock)}</td><td>${details}${stockDetails?'<hr style="border:0;border-top:1px solid #ddd">'+stockDetails:''}</td><td><button class="secondary" onclick="editProduct(${i})">Edit Product</button> <button class="secondary" onclick="addProductTP(${i})">Add T.P.</button> <button class="secondary" onclick="editOpeningStock(${i})">Edit Opening</button></td></tr>`}).join('')||'<tr><td colspan="5">No products</td></tr>';let hist=document.getElementById('productEntryHistory');if(hist)hist.innerHTML=(db.productEntries||[]).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td>${money(x.tp)}</td><td>${money(x.opening)}</td></tr>`).join('')||'<tr><td colspan="5">No product entries</td></tr>'}
 function editProduct(i){let p=db.products[i];if(!p)return;let oldName=p.name,newName=prompt('Product name edit karein:',oldName);if(newName===null)return;newName=newName.trim();if(!newName){alert('Product name khali nahi ho sakta.');return}if(db.products.some((x,j)=>j!==i&&x.name.toLowerCase()===newName.toLowerCase())){alert('Is naam ka product pehle se mojood hai.');return}let unit=prompt('Pack / Unit edit karein:',p.unit||'Unit');if(unit===null)return;refreshCompanyList();let company=prompt('Company name add / edit karein:',p.company||'');if(company===null)return;company=company.trim();if(company){let known=(db.companies||[]).find(c=>String(c).toLowerCase()===company.toLowerCase());p.company=known||company;db.companies=db.companies||[];if(!known)db.companies.push(company)}p.name=newName;p.unit=unit.trim()||'Unit';(db.batches||[]).forEach(b=>{if(String(b.productId)===String(p.id)||(b.productName||'').toLowerCase()===oldName.toLowerCase()){b.productId=p.id;b.productName=newName}});['sales','purchases'].forEach(k=>(db[k]||[]).forEach(x=>(x.items||[]).forEach(it=>{if((it.name||'').toLowerCase()===oldName.toLowerCase())it.name=newName})));(db.productEntries||[]).forEach(x=>{if((x.name||'').toLowerCase()===oldName.toLowerCase()){x.name=newName;x.unit=p.unit}});if(save())alert('Product details aur company name update ho gaye.')}
 function addProductTP(i){let p=db.products[i];if(!p)return;let value=prompt('New T.P. Rate for '+p.name+' (Rs):');if(value===null)return;let tp=Number(value);if(!Number.isFinite(tp)||tp<=0){alert('Valid T.P. rate enter karein.');return}p.tpRates ||= [];if(!p.tpRates.some(x=>Math.abs((+x||0)-tp)<0.005))p.tpRates.push(tp);p.price=tp;if(!p.cost)p.cost=tp;if(save())alert('New T.P. rate saved.')}
