@@ -1352,17 +1352,19 @@ startProductAutocomplete();
 <h2>👤 User Management</h2>
 <p class="muted">Yahan se naye users banayein aur har user ki permissions select karein.</p>
 <div class="grid">
-<div><label>Username</label><input id="umUsername" placeholder="New username" autocomplete="off"></div>
-<div><label>Password</label><input id="umPassword" type="password" placeholder="New password" autocomplete="new-password"></div>
+<div><label>User Email</label><input id="umEmail" type="email" placeholder="user@example.com" autocomplete="off"></div>
+<div><label>Password (minimum 6 characters)</label><input id="umPassword" type="password" placeholder="New password" autocomplete="new-password"></div>
 </div>
 <div class="actions" style="margin-top:12px">
-<button type="button" class="primary" onclick="ahtUserManagementNotice()">＋ Create User</button>
-<button type="button" class="danger" onclick="ahtUserManagementNotice()">Delete Selected User</button>
+<button type="button" class="primary" onclick="ahtUMCreateUser()">＋ Create User</button>
+<button type="button" class="danger" onclick="ahtUMDeleteSelected()">Delete Selected User</button>
+<button type="button" class="secondary" onclick="ahtUMLoadUsers()">Refresh Users</button>
 </div>
+<p id="umStatus" class="small notice">Admin Cloud Sign In ke baad users list load hogi.</p>
 </div>
 <div class="card">
 <h3>Users List</h3>
-<div class="tablewrap"><table><thead><tr><th>Select</th><th>Username</th><th>Status</th></tr></thead><tbody id="umUserRows"><tr><td colspan="3" class="muted">Users list will appear here after User Management is connected.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Select</th><th>User Email</th><th>Role</th><th>Status</th></tr></thead><tbody id="umUserRows"><tr><td colspan="4" class="muted">Users list load karne ke liye Refresh Users dabayein.</td></tr></tbody></table></div>
 </div>
 <div class="card">
 <h3>Permissions — ✔️ jis option ki ijazat deni ho select karein</h3>
@@ -1407,8 +1409,8 @@ startProductAutocomplete();
 <label><input type="checkbox" name="umPerm" value="dashboard"> Dashboard</label>
 </div>
 </div>
-<div class="actions" style="margin-top:12px"><button type="button" class="primary" onclick="ahtUserManagementNotice()">Save Permissions</button></div>
-<p class="notice" style="margin-top:12px">Note: Yeh User Management ka pehla interface hai. Create, Delete aur Save Permissions abhi active nahi hain; Cloud login, shared users aur secure permissions connect karne ke baad test honge. Abhi koi username/password save nahi hota.</p>
+<div class="actions" style="margin-top:12px"><button type="button" class="primary" onclick="ahtUMSavePermissions()">Save Selected User Permissions</button><button type="button" class="secondary" onclick="ahtUMSetActive(true)">Activate User</button><button type="button" class="secondary" onclick="ahtUMSetActive(false)">Deactivate User</button></div>
+<p class="notice" style="margin-top:12px">User accounts Supabase Cloud mein bante hain. Har active user ka business data isi A.Hamza Traders shared cloud mein save hota hai. Permissions selected user par apply hoti hain.</p>
 </div>
 </section>
 
@@ -1547,7 +1549,7 @@ function nextNo(prefix,arr){return prefix+'-'+String(arr.length+1).padStart(5,'0
 function nextSeriesNo(prefix,arr){let max=0;(arr||[]).forEach(x=>{let m=String(x.no||'').match(/(\d+)\s*$/);if(m)max=Math.max(max,Number(m[1])||0)});return prefix+'-'+String(max+1).padStart(5,'0')}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');const target=document.getElementById(b.dataset.tab);target.classList.add('active');document.querySelectorAll('nav details[open]').forEach(d=>d.removeAttribute('open'));renderAll();setTimeout(()=>{if(target)target.scrollIntoView({behavior:'smooth',block:'start'});},80)});
 function gotoTab(id){document.querySelector(`nav button[data-tab="${id}"]`).click()}
-function ahtUserManagementNotice(){alert('User Management ka interface tayyar hai. Create, Delete aur Permissions save karne ka function Cloud security setup ke baad activate hoga.');}
+function ahtUserManagementNotice(){if(window.ahtUMLoadUsers)window.ahtUMLoadUsers();}
 
 function loginApp(){let u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPass').value;if(u==='umair'&&p==='hamzaa'){try{sessionStorage.setItem('ahtAuthenticated','1')}catch(e){}document.body.classList.add('authenticated');document.getElementById('loginScreen').style.display='none';}else{document.getElementById('loginError').textContent='Incorrect username or password.'}}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginScreen').style.display!=='none')loginApp()});
@@ -3807,13 +3809,98 @@ width:100%!important;
 </script>
 
 <script>
+
+/* AHT_SHARED_CLOUD_AND_USER_ADMIN_V1 */
+(function(){
+ const FN='aht-user-admin';
+ let selectedUserId='';
+ const $=id=>document.getElementById(id);
+ function umStatus(s){const n=$('umStatus');if(n)n.textContent=s;}
+ function permissionsFromForm(){
+   const p={};
+   document.querySelectorAll('input[name="umPerm"]').forEach(x=>{p[x.value]=!!x.checked;});
+   p.cloud=true;
+   return p;
+ }
+ async function invoke(body){
+   if(!window.ahtSupabaseClient)throw new Error('Cloud connection ready nahi. Pehle Cloud Sign In karein.');
+   const {data,error}=await window.ahtSupabaseClient.functions.invoke(FN,{body});
+   if(error)throw error;
+   if(data&&data.error)throw new Error(data.error);
+   return data||{};
+ }
+ window.ahtUMLoadUsers=async function(){
+   try{
+     umStatus('Users load ho rahe hain...');
+     const data=await invoke({action:'list'});
+     const rows=$('umUserRows');if(!rows)return;
+     rows.innerHTML=(data.users||[]).map(u=>'<tr><td><input type="radio" name="umSelectedUser" value="'+u.user_id+'" '+(u.is_owner?'disabled':'')+'></td><td>'+String(u.email||'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))+'</td><td>'+u.role+'</td><td>'+(u.is_active?'Active':'Deactive')+(u.is_owner?' (Admin)':'')+'</td></tr>').join('')||'<tr><td colspan="4">Abhi koi user nahi.</td></tr>';
+     rows.querySelectorAll('input[name="umSelectedUser"]').forEach(r=>r.addEventListener('change',()=>{
+       selectedUserId=r.value;
+       const u=(data.users||[]).find(x=>x.user_id===selectedUserId);
+       document.querySelectorAll('input[name="umPerm"]').forEach(x=>x.checked=!!(u&&u.permissions&&u.permissions[x.value]));
+     }));
+     umStatus('Users list update ho gayi. User select karke permissions ya status change karein.');
+   }catch(e){umStatus('Users load nahi hue: '+(e.message||e));}
+ };
+ window.ahtUMCreateUser=async function(){
+   try{
+     const email=$('umEmail')?.value.trim(),password=$('umPassword')?.value;
+     if(!email||!password||password.length<6){umStatus('User email aur kam az kam 6 characters ka password enter karein.');return;}
+     umStatus('Naya user create ho raha hai...');
+     await invoke({action:'create',email,password,permissions:permissionsFromForm()});
+     $('umEmail').value='';$('umPassword').value='';
+     umStatus('User create ho gaya. Ab woh apne email/password se doosre mobile par Sign In kar sakta hai.');
+     await window.ahtUMLoadUsers();
+   }catch(e){umStatus('User create nahi hua: '+(e.message||e));}
+ };
+ window.ahtUMSavePermissions=async function(){
+   if(!selectedUserId){umStatus('Pehle Users List se user select karein.');return;}
+   try{umStatus('Permissions save ho rahi hain...');await invoke({action:'update',user_id:selectedUserId,permissions:permissionsFromForm()});umStatus('Permissions save ho gayi.');await window.ahtUMLoadUsers();}
+   catch(e){umStatus('Permissions save nahi hui: '+(e.message||e));}
+ };
+ window.ahtUMSetActive=async function(active){
+   if(!selectedUserId){umStatus('Pehle Users List se user select karein.');return;}
+   try{await invoke({action:'update',user_id:selectedUserId,is_active:active});umStatus(active?'User activate ho gaya.':'User deactivate ho gaya.');await window.ahtUMLoadUsers();}
+   catch(e){umStatus('Status change nahi hua: '+(e.message||e));}
+ };
+ window.ahtUMDeleteSelected=async function(){
+   if(!selectedUserId){umStatus('Pehle Users List se user select karein.');return;}
+   if(!confirm('Kya selected user ko permanently delete karna hai?'))return;
+   try{await invoke({action:'delete',user_id:selectedUserId});selectedUserId='';umStatus('User delete ho gaya.');await window.ahtUMLoadUsers();}
+   catch(e){umStatus('User delete nahi hua: '+(e.message||e));}
+ };
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-tab="userManagement"]');if(b)setTimeout(()=>window.ahtUMLoadUsers(),100);});
+})();
+
 /* AHT_SUPABASE_CLOUD_SYNC_V2 */
 (function(){
  const URL='https://skigyjqrzgunirmrkifn.supabase.co';
  const KEY='sb_publishable_jAENB33uEnyKHLE5WoC53Q_ya107qAw';
- let client=null;
+ let client=null, companyId=null, companyMembership=null;
  function el(id){return document.getElementById(id)}
  function status(msg){const x=el('ahtCloudStatus');if(x)x.textContent=msg}
+ async function loadCompanyContext(user){
+   const {data,error}=await client.from('aht_company_members').select('company_id,role,is_active,permissions').eq('user_id',user.id).eq('is_active',true).maybeSingle();
+   if(error)throw error;
+   if(!data)throw new Error('Is email ko A.Hamza Traders company mein add nahi kiya gaya. Admin se rabta karein.');
+   companyId=data.company_id;companyMembership=data;
+   const {data:shared,error:sharedError}=await client.from('aht_company_data').select('payload,updated_at').eq('company_id',companyId).maybeSingle();
+   if(sharedError)throw sharedError;
+   const arrays=['customers','products','sales','purchases'];
+   const localEmpty=arrays.every(k=>!Array.isArray(db[k])||db[k].length===0);
+   if(localEmpty&&shared&&shared.payload){
+     db=shared.payload;localStorage.setItem(KEY,JSON.stringify(db));
+     location.reload();return;
+   }
+   status('Shared company cloud connected. Role: '+data.role+'.');
+ }
+ async function sharedUpsert(snapshot){
+   if(!companyId)throw new Error('Shared company Cloud session available nahi.');
+   const {data:{user}}=await client.auth.getUser();
+   const {error}=await client.from('aht_company_data').upsert({company_id:companyId,payload:snapshot,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:'company_id'});
+   if(error)throw error;
+ }
  function authStatus(msg){const x=el('ahtCloudAuthStatus');if(x)x.textContent=msg}
  const LAST_SYNC_KEY='AHT_LAST_AUTO_CLOUD_SYNC';
  function showLastAutoSync(){const x=el('ahtCloudLastSync');if(!x)return;const v=localStorage.getItem(LAST_SYNC_KEY);if(!v){x.textContent='Last Auto Sync: Abhi tak koi successful auto sync nahi hua.';return}const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).formatToParts(new Date(v));const get=t=>parts.find(p=>p.type===t)?.value||'';x.textContent='Last Auto Sync: '+get('day')+'-'+get('month')+'-'+get('year')+' '+get('hour')+':'+get('minute')+' '+get('dayPeriod')+' (Pakistan time)'}
@@ -3827,7 +3914,7 @@ width:100%!important;
  }
  let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncAgain=false;
  window.ahtScheduleCloudSync=function(){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>window.ahtRunCloudSync(),1400)};
- window.ahtRunCloudSync=async function(){if(!client)return;const {data:{user}}=await client.auth.getUser();if(!user)return;if(cloudSyncBusy){cloudSyncAgain=true;return}cloudSyncBusy=true;try{const snapshot=JSON.parse(JSON.stringify(db));const {error}=await client.from('aht_business_data').upsert({user_id:user.id,payload:snapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)status('Auto cloud backup failed: '+error.message);else{markAutoSync();status('Auto cloud backup successful. Aapki latest entry cloud mein save ho gayi.')}}catch(e){status('Auto cloud backup failed: '+(e.message||e))}finally{cloudSyncBusy=false;if(cloudSyncAgain){cloudSyncAgain=false;window.ahtScheduleCloudSync()}}};
+ window.ahtRunCloudSync=async function(){if(!client)return;const {data:{user}}=await client.auth.getUser();if(!user)return;if(cloudSyncBusy){cloudSyncAgain=true;return}cloudSyncBusy=true;try{const snapshot=JSON.parse(JSON.stringify(db));await loadCompanyContext(user);if(!companyId)throw new Error('Company workspace not found.');await sharedUpsert(snapshot);if(error)status('Auto cloud backup failed: '+error.message);else{markAutoSync();status('Auto cloud backup successful. Aapki latest entry cloud mein save ho gayi.')}}catch(e){status('Auto cloud backup failed: '+(e.message||e))}finally{cloudSyncBusy=false;if(cloudSyncAgain){cloudSyncAgain=false;window.ahtScheduleCloudSync()}}};
  function setup(){
   const host=el('backup');if(!host||el('ahtCloudCard'))return;
   const card=document.createElement('div');card.className='card';card.id='ahtCloudCard';
@@ -3839,19 +3926,21 @@ width:100%!important;
   const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   s.onload=async()=>{try{
     client=window.supabase.createClient(URL,KEY);
-    client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){const box=el('ahtCloudNewPassBox');if(box)box.style.display='block';authStatus('Recovery link verify ho gaya. Naya password enter karein.')}else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){showCloudView(!!(session&&session.user))}else if(event==='SIGNED_OUT'){showCloudView(false)}});
+    window.ahtSupabaseClient=client;
+    client.auth.onAuthStateChange(async (event,session)=>{if(event==='PASSWORD_RECOVERY'){const box=el('ahtCloudNewPassBox');if(box)box.style.display='block';authStatus('Recovery link verify ho gaya. Naya password enter karein.')}else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){showCloudView(!!(session&&session.user));if(session&&session.user){try{await loadCompanyContext(session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}else if(event==='SIGNED_OUT'){companyId=null;companyMembership=null;showCloudView(false)}});
     const {data,error}=await client.auth.getSession();
-    if(error)authStatus('Session check nahi ho saka: '+error.message);else showCloudView(!!(data.session&&data.session.user));
+    if(error)authStatus('Session check nahi ho saka: '+error.message);else {showCloudView(!!(data.session&&data.session.user));if(data.session&&data.session.user){try{await loadCompanyContext(data.session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}
   }catch(e){authStatus('Connection error: '+(e.message||e))}};
   s.onerror=()=>authStatus('Supabase library load nahi hui. Internet check karein.');
   document.head.appendChild(s);
-  el('ahtCloudSignup').onclick=async()=>{try{if(!client)return authStatus('Connection abhi ready nahi.');const email=el('ahtCloudEmail').value.trim(),password=el('ahtCloudPass').value;if(!email||password.length<6)return authStatus('Valid email aur kam az kam 6 character password enter karein.');authStatus('Account ban raha hai...');const {data,error}=await client.auth.signUp({email,password});if(error)return authStatus('Account error: '+error.message);if(data.session){showCloudView(true)}else authStatus('Account request ho gayi. Email mein confirmation link check karein.')}catch(e){authStatus('Account error: '+(e.message||e))}};
+  el('ahtCloudSignup').style.display='none';
+  authStatus('Naye accounts Admin, User Management se banayein.');
   el('ahtCloudLogin').onclick=async()=>{try{if(!client)return authStatus('Connection abhi ready nahi.');const email=el('ahtCloudEmail').value.trim(),password=el('ahtCloudPass').value;if(!email||!password)return authStatus('Email aur password dono enter karein.');authStatus('Sign In ho raha hai...');const {data,error}=await client.auth.signInWithPassword({email,password});if(error)return authStatus('Sign In failed: '+error.message);showCloudView(!!(data.session&&data.session.user))}catch(e){authStatus('Sign In error: '+(e.message||e))}};
   el('ahtCloudReset').onclick=async()=>{try{if(!client)return authStatus('Connection abhi ready nahi.');const email=el('ahtCloudEmail').value.trim();if(!email)return authStatus('Pehle Email field mein apni email likhein.');const redirectTo=window.location.origin+window.location.pathname;const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});authStatus(error?'Reset request failed: '+error.message:'Agar is email par account hai to password reset link bhej diya gaya hai. Inbox aur Spam folder check karein.')}catch(e){authStatus('Reset error: '+(e.message||e))}};
   el('ahtCloudSaveNewPass').onclick=async()=>{try{if(!client)return authStatus('Connection abhi ready nahi.');const p=el('ahtCloudNewPass').value,p2=el('ahtCloudNewPass2').value;if(p.length<6)return authStatus('Naya password kam az kam 6 characters ka hona chahiye.');if(p!==p2)return authStatus('Dono passwords match nahi karte.');const {error}=await client.auth.updateUser({password:p});if(error)return authStatus('Password update failed: '+error.message);el('ahtCloudNewPass').value='';el('ahtCloudNewPass2').value='';el('ahtCloudNewPassBox').style.display='none';await client.auth.signOut();authStatus('Cloud password successfully change ho gaya. Ab naye password se Sign In karein.')}catch(e){authStatus('Password update error: '+(e.message||e))}};
-  el('ahtCloudUpload').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');status('Data cloud par upload ho raha hai...');const {error}=await client.from('aht_business_data').upsert({user_id:user.id,payload:db,updated_at:new Date().toISOString()},{onConflict:'user_id'});status(error?'Upload failed: '+error.message:'Upload successful. Data cloud mein save ho gaya.')}catch(e){status('Upload error: '+(e.message||e))}};
-  el('ahtCloudDownload').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');if(!confirm('Cloud data is device ke current data ko replace karega. Pehle JSON backup bana liya? Continue?'))return;const {data,error}=await client.from('aht_business_data').select('payload').eq('user_id',user.id).maybeSingle();if(error)return status('Download failed: '+error.message);if(!data||!data.payload)return status('Cloud par abhi data nahi. Pehle Upload karein.');if(!Array.isArray(data.payload.customers)||!Array.isArray(data.payload.products)||!Array.isArray(data.payload.sales)||!Array.isArray(data.payload.purchases))return status('Cloud data format valid nahi.');db=data.payload;if(save())status('Download successful. Data update ho gaya.')}catch(e){status('Download error: '+(e.message||e))}};
-  el('ahtCloudEmailBackup').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');status('Cloud backup tayyar ho raha hai...');const {data,error}=await client.from('aht_business_data').select('payload,updated_at').eq('user_id',user.id).maybeSingle();if(error)return status('Cloud backup failed: '+error.message);if(!data||!data.payload)return status('Cloud par backup nahi mila. Pehle Upload karein.');const json=JSON.stringify(data.payload,null,2);const blob=new Blob([json],{type:'application/json'});const name='A-Hamza-Traders-Cloud-Backup.json';const url=window.URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},10000);status('Cloud backup file download ke liye bhej di gayi. Gmail khol kar Attach file se Downloads mein se '+name+' select karein, phir Send karein.')}catch(e){status('Cloud backup download failed: '+(e.message||e))}};
+  el('ahtCloudUpload').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');status('Data cloud par upload ho raha hai...');await loadCompanyContext(user);const {error}=await client.from('aht_company_data').upsert({company_id:companyId,payload:db,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:'company_id'});status(error?'Upload failed: '+error.message:'Upload successful. Shared company data cloud mein save ho gaya.')}catch(e){status('Upload error: '+(e.message||e))}};
+  el('ahtCloudDownload').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');if(!confirm('Cloud data is device ke current data ko replace karega. Pehle JSON backup bana liya? Continue?'))return;await loadCompanyContext(user);const {data,error}=await client.from('aht_company_data').select('payload').eq('company_id',companyId).maybeSingle();if(error)return status('Download failed: '+error.message);if(!data||!data.payload)return status('Cloud par abhi data nahi. Pehle Upload karein.');if(!Array.isArray(data.payload.customers)||!Array.isArray(data.payload.products)||!Array.isArray(data.payload.sales)||!Array.isArray(data.payload.purchases))return status('Cloud data format valid nahi.');db=data.payload;if(save())status('Download successful. Data update ho gaya.')}catch(e){status('Download error: '+(e.message||e))}};
+  el('ahtCloudEmailBackup').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');status('Cloud backup tayyar ho raha hai...');await loadCompanyContext(user);const {data,error}=await client.from('aht_company_data').select('payload,updated_at').eq('company_id',companyId).maybeSingle();if(error)return status('Cloud backup failed: '+error.message);if(!data||!data.payload)return status('Cloud par backup nahi mila. Pehle Upload karein.');const json=JSON.stringify(data.payload,null,2);const blob=new Blob([json],{type:'application/json'});const name='A-Hamza-Traders-Cloud-Backup.json';const url=window.URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},10000);status('Cloud backup file download ke liye bhej di gayi. Gmail khol kar Attach file se Downloads mein se '+name+' select karein, phir Send karein.')}catch(e){status('Cloud backup download failed: '+(e.message||e))}};
   el('ahtCloudOut').onclick=async()=>{try{if(client){const {error}=await client.auth.signOut();if(error)return status('Sign Out failed: '+error.message);showCloudView(false);authStatus('Cloud se Sign Out ho gaye.')}}catch(e){status('Sign Out error: '+(e.message||e))}};
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
