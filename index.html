@@ -1352,7 +1352,7 @@ startProductAutocomplete();
 <h2>👤 User Management</h2>
 <p class="muted">Yahan se naye users banayein aur har user ki permissions select karein.</p>
 <div class="grid">
-<div><label>User Email</label><input id="umEmail" type="email" placeholder="user@example.com" autocomplete="off"></div>
+<div><label>Username (3-30 characters)</label><input id="umUsername" type="text" placeholder="e.g. worker01" autocomplete="off"></div>
 <div><label>Password (minimum 6 characters)</label><input id="umPassword" type="password" placeholder="New password" autocomplete="new-password"></div>
 </div>
 <div class="actions" style="margin-top:12px">
@@ -1364,7 +1364,7 @@ startProductAutocomplete();
 </div>
 <div class="card">
 <h3>Users List</h3>
-<div class="tablewrap"><table><thead><tr><th>Select</th><th>User Email</th><th>Role</th><th>Status</th></tr></thead><tbody id="umUserRows"><tr><td colspan="4" class="muted">Users list load karne ke liye Refresh Users dabayein.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Select</th><th>Username</th><th>Role</th><th>Status</th></tr></thead><tbody id="umUserRows"><tr><td colspan="4" class="muted">Users list load karne ke liye Refresh Users dabayein.</td></tr></tbody></table></div>
 </div>
 <div class="card">
 <h3>Permissions — ✔️ jis option ki ijazat deni ho select karein</h3>
@@ -1551,7 +1551,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.query
 function gotoTab(id){document.querySelector(`nav button[data-tab="${id}"]`).click()}
 function ahtUserManagementNotice(){if(window.ahtUMLoadUsers)window.ahtUMLoadUsers();}
 
-function loginApp(){let u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPass').value;if(u==='umair'&&p==='hamzaa'){try{sessionStorage.setItem('ahtAuthenticated','1')}catch(e){}document.body.classList.add('authenticated');document.getElementById('loginScreen').style.display='none';}else{document.getElementById('loginError').textContent='Incorrect username or password.'}}
+async function loginApp(){const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPass').value,err=document.getElementById('loginError');if(!u||!p){err.textContent='Username aur password enter karein.';return;}err.textContent='Login ho raha hai...';try{if(!window.ahtLoginWithUsername)throw new Error('Login service abhi load ho rahi hai. 5 seconds baad dobara try karein.');await window.ahtLoginWithUsername(u,p);try{sessionStorage.setItem('ahtAuthenticated','1')}catch(e){}document.body.classList.add('authenticated');document.getElementById('loginScreen').style.display='none';err.textContent='';}catch(e){err.textContent=e.message||'Username ya password ghalat hai.';}}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginScreen').style.display!=='none')loginApp()});
 
 
@@ -3834,7 +3834,7 @@ width:100%!important;
      umStatus('Users load ho rahe hain...');
      const data=await invoke({action:'list'});
      const rows=$('umUserRows');if(!rows)return;
-     rows.innerHTML=(data.users||[]).map(u=>'<tr><td><input type="radio" name="umSelectedUser" value="'+u.user_id+'" '+(u.is_owner?'disabled':'')+'></td><td>'+String(u.email||'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))+'</td><td>'+u.role+'</td><td>'+(u.is_active?'Active':'Deactive')+(u.is_owner?' (Admin)':'')+'</td></tr>').join('')||'<tr><td colspan="4">Abhi koi user nahi.</td></tr>';
+     rows.innerHTML=(data.users||[]).map(u=>'<tr><td><input type="radio" name="umSelectedUser" value="'+u.user_id+'" '+(u.is_owner?'disabled':'')+'></td><td>'+String(u.username||'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))+'</td><td>'+u.role+'</td><td>'+(u.is_active?'Active':'Deactive')+(u.is_owner?' (Admin)':'')+'</td></tr>').join('')||'<tr><td colspan="4">Abhi koi user nahi.</td></tr>';
      rows.querySelectorAll('input[name="umSelectedUser"]').forEach(r=>r.addEventListener('change',()=>{
        selectedUserId=r.value;
        const u=(data.users||[]).find(x=>x.user_id===selectedUserId);
@@ -3845,12 +3845,12 @@ width:100%!important;
  };
  window.ahtUMCreateUser=async function(){
    try{
-     const email=$('umEmail')?.value.trim(),password=$('umPassword')?.value;
-     if(!email||!password||password.length<6){umStatus('User email aur kam az kam 6 characters ka password enter karein.');return;}
+     const username=$('umUsername')?.value.trim(),password=$('umPassword')?.value;
+     if(!username||!password||password.length<6){umStatus('Username aur kam az kam 6 characters ka password enter karein.');return;}
      umStatus('Naya user create ho raha hai...');
-     await invoke({action:'create',email,password,permissions:permissionsFromForm()});
-     $('umEmail').value='';$('umPassword').value='';
-     umStatus('User create ho gaya. Ab woh apne email/password se doosre mobile par Sign In kar sakta hai.');
+     await invoke({action:'create',username,password,permissions:permissionsFromForm()});
+     $('umUsername').value='';$('umPassword').value='';
+     umStatus('User create ho gaya. Ab woh Username aur Password se login kar sakta hai.');
      await window.ahtUMLoadUsers();
    }catch(e){umStatus('User create nahi hua: '+(e.message||e));}
  };
@@ -3927,7 +3927,7 @@ width:100%!important;
  function setup(){
   const host=el('backup');if(!host||el('ahtCloudCard'))return;
   const card=document.createElement('div');card.className='card';card.id='ahtCloudCard';
-  card.innerHTML='<div id="ahtCloudSignInPanel"><h3>☁️ Cloud Sign In</h3><p class="muted">Email se sign in karein. Pehli dafa account banane ke liye Create Account dabayein.</p><label>Email</label><input id="ahtCloudEmail" type="email" autocomplete="email" placeholder="Your email"><br><br><label>Password (kam az kam 6 characters)</label><input id="ahtCloudPass" type="password" autocomplete="current-password" placeholder="Cloud password"><div class="actions"><button type="button" class="primary" id="ahtCloudSignup">Create Account</button><button type="button" class="secondary" id="ahtCloudLogin">Sign In</button><button type="button" class="secondary" id="ahtCloudReset">Forgot Cloud Password?</button></div><p id="ahtCloudAuthStatus" class="small notice" style="margin-top:10px">Supabase se connection ban raha hai...</p><div id="ahtCloudNewPassBox" style="display:none;margin-top:12px;padding:12px;border:1px solid #bbb;border-radius:8px"><b>Set New Cloud Password</b><p class="muted">Email link kholne ke baad naya password yahan enter karein.</p><input id="ahtCloudNewPass" type="password" autocomplete="new-password" placeholder="New password (minimum 6 characters)"><br><br><input id="ahtCloudNewPass2" type="password" autocomplete="new-password" placeholder="Confirm new password"><br><br><button type="button" class="primary" id="ahtCloudSaveNewPass">Save New Password</button></div></div><div id="ahtCloudDatabasePanel" style="display:none"><h3>☁️ Cloud Database</h3><p class="muted">Cloud database mein data save ya restore karein.</p><div class="actions"><button type="button" class="primary" id="ahtCloudUpload">Upload Current Data</button><button type="button" class="secondary" id="ahtCloudDownload">Download Cloud Data</button><button type="button" class="secondary" id="ahtCloudEmailBackup">Email Cloud Backup</button><button type="button" class="secondary" id="ahtCloudOut">Sign Out</button></div><p id="ahtCloudStatus" class="small notice">Har saved entry ke baad internet aur Cloud Sign In hone par data automatically cloud mein save hota hai.</p><p id="ahtCloudLastSync" class="small notice" style="font-weight:bold">Last Auto Sync: Checking...</p><p class="muted">Auto Sync ke liye internet aur Cloud Sign In zaroori hain. Upload Current Data manual backup hai; Download current device ka data replace karta hai.</p></div>';
+  card.innerHTML='<div id="ahtCloudSignInPanel"><h3>☁️ Cloud Sign In</h3><p class="muted">Username aur password se sign in karein.</p><label>Username</label><input id="ahtCloudUsername" type="text" autocomplete="username" placeholder="Your username"><br><br><label>Password</label><input id="ahtCloudPass" type="password" autocomplete="current-password" placeholder="Password"><div class="actions"><button type="button" class="secondary" id="ahtCloudLogin">Sign In</button></div><p id="ahtCloudAuthStatus" class="small notice" style="margin-top:10px">Supabase se connection ban raha hai...</p><div id="ahtCloudNewPassBox" style="display:none;margin-top:12px;padding:12px;border:1px solid #bbb;border-radius:8px"><b>Set New Cloud Password</b><p class="muted">Email link kholne ke baad naya password yahan enter karein.</p><input id="ahtCloudNewPass" type="password" autocomplete="new-password" placeholder="New password (minimum 6 characters)"><br><br><input id="ahtCloudNewPass2" type="password" autocomplete="new-password" placeholder="Confirm new password"><br><br><button type="button" class="primary" id="ahtCloudSaveNewPass">Save New Password</button></div></div><div id="ahtCloudDatabasePanel" style="display:none"><h3>☁️ Cloud Database</h3><p class="muted">Cloud database mein data save ya restore karein.</p><div class="actions"><button type="button" class="primary" id="ahtCloudUpload">Upload Current Data</button><button type="button" class="secondary" id="ahtCloudDownload">Download Cloud Data</button><button type="button" class="secondary" id="ahtCloudEmailBackup">Email Cloud Backup</button><button type="button" class="secondary" id="ahtCloudOut">Sign Out</button></div><p id="ahtCloudStatus" class="small notice">Har saved entry ke baad internet aur Cloud Sign In hone par data automatically cloud mein save hota hai.</p><p id="ahtCloudLastSync" class="small notice" style="font-weight:bold">Last Auto Sync: Checking...</p><p class="muted">Auto Sync ke liye internet aur Cloud Sign In zaroori hain. Upload Current Data manual backup hai; Download current device ka data replace karta hai.</p></div>';
   card.style.display='none';
   const localPanel=el('ahtLocalBackupPanel');if(localPanel)localPanel.style.display='block';
   host.insertBefore(card,el('ahtBackupNav').nextSibling);
@@ -3943,9 +3943,9 @@ width:100%!important;
   s.onerror=()=>authStatus('Supabase library load nahi hui. Internet check karein.');
   document.head.appendChild(s);
   el('ahtCloudSignup').style.display='none';
-  authStatus('Naye accounts Admin, User Management se banayein.');
-  el('ahtCloudLogin').onclick=async()=>{try{if(!client)return authStatus('Connection abhi ready nahi.');const email=el('ahtCloudEmail').value.trim(),password=el('ahtCloudPass').value;if(!email||!password)return authStatus('Email aur password dono enter karein.');authStatus('Sign In ho raha hai...');const {data,error}=await client.auth.signInWithPassword({email,password});if(error)return authStatus('Sign In failed: '+error.message);showCloudView(!!(data.session&&data.session.user))}catch(e){authStatus('Sign In error: '+(e.message||e))}};
-  el('ahtCloudReset').onclick=async()=>{try{if(!client)return authStatus('Connection abhi ready nahi.');const email=el('ahtCloudEmail').value.trim();if(!email)return authStatus('Pehle Email field mein apni email likhein.');const redirectTo=window.location.origin+window.location.pathname;const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});authStatus(error?'Reset request failed: '+error.message:'Agar is email par account hai to password reset link bhej diya gaya hai. Inbox aur Spam folder check karein.')}catch(e){authStatus('Reset error: '+(e.message||e))}};
+  authStatus('Username aur password se sign in karein.');
+  window.ahtLoginWithUsername=async(username,password)=>{for(let n=0;!client&&n<30;n++)await new Promise(r=>setTimeout(r,300));if(!client)throw new Error('Cloud login service load nahi hui. Internet check karein.');const response=await fetch(URL+'/functions/v1/aht-username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify({username,password})});const result=await response.json();if(!response.ok||!result.session)throw new Error(result.error||'Login failed.');const {error}=await client.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;return true;};
+  el('ahtCloudLogin').onclick=async()=>{try{authStatus('Sign In ho raha hai...');await window.ahtLoginWithUsername(el('ahtCloudUsername').value.trim(),el('ahtCloudPass').value);authStatus('Sign In successful.')}catch(e){authStatus('Sign In failed: '+(e.message||e))}};
   el('ahtCloudSaveNewPass').onclick=async()=>{try{if(!client)return authStatus('Connection abhi ready nahi.');const p=el('ahtCloudNewPass').value,p2=el('ahtCloudNewPass2').value;if(p.length<6)return authStatus('Naya password kam az kam 6 characters ka hona chahiye.');if(p!==p2)return authStatus('Dono passwords match nahi karte.');const {error}=await client.auth.updateUser({password:p});if(error)return authStatus('Password update failed: '+error.message);el('ahtCloudNewPass').value='';el('ahtCloudNewPass2').value='';el('ahtCloudNewPassBox').style.display='none';await client.auth.signOut();authStatus('Cloud password successfully change ho gaya. Ab naye password se Sign In karein.')}catch(e){authStatus('Password update error: '+(e.message||e))}};
   el('ahtCloudUpload').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');status('Data cloud par upload ho raha hai...');await loadCompanyContext(user);const {error}=await client.from('aht_company_data').upsert({company_id:companyId,payload:db,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:'company_id'});status(error?'Upload failed: '+error.message:'Upload successful. Shared company data cloud mein save ho gaya.')}catch(e){status('Upload error: '+(e.message||e))}};
   el('ahtCloudDownload').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');if(!confirm('Cloud data is device ke current data ko replace karega. Pehle JSON backup bana liya? Continue?'))return;await loadCompanyContext(user);const {data,error}=await client.from('aht_company_data').select('payload').eq('company_id',companyId).maybeSingle();if(error)return status('Download failed: '+error.message);if(!data||!data.payload)return status('Cloud par abhi data nahi. Pehle Upload karein.');if(!Array.isArray(data.payload.customers)||!Array.isArray(data.payload.products)||!Array.isArray(data.payload.sales)||!Array.isArray(data.payload.purchases))return status('Cloud data format valid nahi.');db=data.payload;if(save())status('Download successful. Data update ho gaya.')}catch(e){status('Download error: '+(e.message||e))}};
