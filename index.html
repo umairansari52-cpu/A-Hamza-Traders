@@ -3279,24 +3279,26 @@ width:100%!important;
 </style>
 
 <script>
-/* Independent login fallback: keeps login usable even if another app script fails. */
+/* Login fallback: all users authenticate through the shared Supabase username login. */
 (function(){
-  window.loginApp=function(){
+  window.loginApp=async function(){
+    var user=document.getElementById('loginUser');
+    var pass=document.getElementById('loginPass');
+    var error=document.getElementById('loginError');
+    if(!user||!pass||!error){alert('Login screen load nahi hui. App refresh karein.');return;}
+    var username=user.value.trim(),password=pass.value;
+    if(!username||!password){error.textContent='Username aur password enter karein.';return;}
+    error.textContent='Login ho raha hai...';
     try{
-      var user=document.getElementById('loginUser');
-      var pass=document.getElementById('loginPass');
-      var error=document.getElementById('loginError');
-      if(!user||!pass||!error){alert('Login screen load nahi hui. App refresh karein.');return;}
-      if(user.value.trim()==='umair' && pass.value==='hamzaa'){
-        try{sessionStorage.setItem('ahtAuthenticated','1');}catch(storageError){}
-        document.body.classList.add('authenticated');
-        var screen=document.getElementById('loginScreen');
-        if(screen)screen.style.display='none';
-        error.textContent='';
-      }else{
-        error.textContent='Incorrect username or password.';
-      }
-    }catch(e){alert('Login mein masla: '+e.message);}
+      for(var n=0;!window.ahtLoginWithUsername&&n<30;n++)await new Promise(r=>setTimeout(r,300));
+      if(!window.ahtLoginWithUsername)throw new Error('Login service load nahi hui. Internet check karein.');
+      await window.ahtLoginWithUsername(username,password);
+      try{sessionStorage.setItem('ahtAuthenticated','1');}catch(storageError){}
+      document.body.classList.add('authenticated');
+      var screen=document.getElementById('loginScreen');
+      if(screen)screen.style.display='none';
+      error.textContent='';
+    }catch(e){error.textContent=e.message||'Username ya password ghalat hai.';}
   };
 })();
 </script>
