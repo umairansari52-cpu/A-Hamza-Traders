@@ -1024,7 +1024,7 @@ startProductAutocomplete();
 <div id="adjustmentHistory"></div>
 </div>
 </section>
-<section id="customers" class="tab"><div class="card"><h2>Add Customer</h2><div class="grid"><div><label>Name</label><input id="cName"></div><div><label>Phone</label><input id="cPhone"></div><div><label>Address</label><input id="cAddress"></div></div><div class="actions"><button class="primary" onclick="addCustomer()">Save Customer</button></div></div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><div class="card" style="display:block;min-width:0"><h2>➕ Add Booker</h2><label>Booker Name</label><input id="newBookerName" placeholder="Enter booker name"><div class="actions"><button class="primary" onclick="addBookingName('booker')">Save Booker</button></div><h3>Booker List</h3><div id="bookerMasterList"></div></div><div class="card" style="display:block;min-width:0"><h2>➕ Add Supplier</h2><label>Supplier Name</label><input id="newOrderSupplierName" placeholder="Enter supplier name"><div class="actions"><button class="primary" onclick="addBookingName('supplier')">Save Supplier</button></div><h3>Supplier List</h3><div id="orderSupplierMasterList"></div></div></div><div class="card"><h3>Customer List — Debit / Credit / Balance</h3><label>Search Customer</label><input id="customerSearch" list="customerSearchList" placeholder="Customer ka naam likhein" oninput="renderCustomerList()" autocomplete="off"><datalist id="customerSearchList"></datalist><div class="actions no-print"><button class="primary" onclick="printAllCustomerLedger()">Print Total Customer Ledger / PDF</button></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Total Debit (Sales)</th><th>Total Credit (Payments)</th><th>Balance</th><th></th></tr></thead><tbody id="customerRows"></tbody><tfoot><tr><th colspan="2">Grand Total</th><th id="customerDebitTotal">0.00</th><th id="customerCreditTotal">0.00</th><th id="customerBalanceTotal">0.00</th><th></th></tr></tfoot></table></div></div><div class="actions no-print" style="margin:10px 0"><button type="button" class="primary" id="ahtToggleCombinedStatement" aria-expanded="false" onclick="ahtToggleCombinedStatement()">Customer Invoice Detail / Statement کھولیں</button></div>
+<section id="customers" class="tab"><div class="card"><h2>Add / Edit Customer</h2><div class="grid"><div><label>Customer Name *</label><input id="cName" placeholder="Customer name"></div><div><label>Area</label><input id="cArea" placeholder="Area / City"></div><div><label>Cell No</label><input id="cPhone" type="tel" placeholder="03XXXXXXXXX"></div><div><label>Address</label><input id="cAddress" placeholder="Complete address"></div><div><label>Email</label><input id="cEmail" type="email" placeholder="Email (optional)"></div><div><label>Other Details</label><input id="cOtherDetails" placeholder="Contact person / notes / other details"></div></div><div class="actions"><button class="primary" id="saveCustomerBtn" onclick="addCustomer()">Save Customer</button><button class="secondary" type="button" onclick="clearCustomerForm()">Clear Form</button></div></div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><div class="card" style="display:block;min-width:0"><h2>➕ Add Booker</h2><label>Booker Name</label><input id="newBookerName" placeholder="Enter booker name"><div class="actions"><button class="primary" onclick="addBookingName('booker')">Save Booker</button></div><h3>Booker List</h3><div id="bookerMasterList"></div></div><div class="card" style="display:block;min-width:0"><h2>➕ Add Supplier</h2><label>Supplier Name</label><input id="newOrderSupplierName" placeholder="Enter supplier name"><div class="actions"><button class="primary" onclick="addBookingName('supplier')">Save Supplier</button></div><h3>Supplier List</h3><div id="orderSupplierMasterList"></div></div></div><div class="card"><h3>Customer List — Debit / Credit / Balance</h3><label>Search Customer</label><input id="customerSearch" list="customerSearchList" placeholder="Customer ka naam likhein" oninput="renderCustomerList()" autocomplete="off"><datalist id="customerSearchList"></datalist><div class="actions no-print"><button class="primary" onclick="printAllCustomerLedger()">Print Total Customer Ledger / PDF</button></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Area</th><th>Cell No</th><th>Total Debit (Sales)</th><th>Total Credit (Payments)</th><th>Balance</th><th>Action</th></tr></thead><tbody id="customerRows"></tbody><tfoot><tr><th colspan="2">Grand Total</th><th id="customerDebitTotal">0.00</th><th id="customerCreditTotal">0.00</th><th id="customerBalanceTotal">0.00</th><th></th></tr></tfoot></table></div></div><div class="actions no-print" style="margin:10px 0"><button type="button" class="primary" id="ahtToggleCombinedStatement" aria-expanded="false" onclick="ahtToggleCombinedStatement()">Customer Invoice Detail / Statement کھولیں</button></div>
 <div class="card" id="combinedCustomerInvoiceCard" style="display:none">
 <h3>Combined Customer Invoice / Statement</h3>
 <p class="muted">ایک کسٹمر کی منتخب انوائسز ایک ہی پرنٹ شیٹ پر جمع کریں۔ اصل انوائسز اور کسٹمر لیجر تبدیل نہیں ہوں گے۔</p>
@@ -1814,7 +1814,30 @@ function renderBookingNameMasters(){
  setSel('sOrderBooker',bookers,'Booker');setSel('smsOrderBooker',bookers,'Booker');
  setSel('sOrderSupplier',suppliers,'Supplier');setSel('smsOrderSupplier',suppliers,'Supplier');
 }
-function addCustomer(){let name=document.getElementById('cName').value.trim();if(!name){alert('Enter customer name');return}ensureCustomer(name,document.getElementById('cPhone').value.trim());let c=db.customers.find(x=>x.name.toLowerCase()===name.toLowerCase());c.address=document.getElementById('cAddress').value;document.getElementById('cName').value='';document.getElementById('cPhone').value='';document.getElementById('cAddress').value='';save()}
+let editingCustomerId=null;
+function clearCustomerForm(){editingCustomerId=null;['cName','cArea','cPhone','cAddress','cEmail','cOtherDetails'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});const b=document.getElementById('saveCustomerBtn');if(b)b.textContent='Save Customer';}
+function addCustomer(){
+ const name=document.getElementById('cName').value.trim();
+ if(!name){alert('Enter customer name');return;}
+ const existing=db.customers.find(x=>String(x.id)===String(editingCustomerId))||db.customers.find(x=>String(x.name||'').toLowerCase()===name.toLowerCase());
+ if(existing&&String(existing.id)!==String(editingCustomerId)&&editingCustomerId!==null){alert('Another customer already has this name.');return;}
+ const c=existing||{id:Date.now()+Math.random(),name,phone:'',address:''};
+ c.name=name;c.area=document.getElementById('cArea').value.trim();c.phone=document.getElementById('cPhone').value.trim();c.address=document.getElementById('cAddress').value.trim();c.email=document.getElementById('cEmail').value.trim();c.otherDetails=document.getElementById('cOtherDetails').value.trim();
+ if(!existing)db.customers.push(c);
+ if(save()){clearCustomerForm();renderCustomerList();renderAll();}
+}
+function editCustomerDetails(id){
+ const c=(db.customers||[]).find(x=>String(x.id)===String(id));if(!c)return;
+ editingCustomerId=c.id;
+ document.getElementById('cName').value=c.name||'';
+ document.getElementById('cArea').value=c.area||'';
+ document.getElementById('cPhone').value=c.phone||c.cell||'';
+ document.getElementById('cAddress').value=c.address||'';
+ document.getElementById('cEmail').value=c.email||'';
+ document.getElementById('cOtherDetails').value=c.otherDetails||c.notes||'';
+ const b=document.getElementById('saveCustomerBtn');if(b)b.textContent='Update Customer';
+ document.getElementById('cName').scrollIntoView({behavior:'smooth',block:'center'});
+}
 function refreshCompanyList(){
  db.companies=Array.isArray(db.companies)?db.companies:[];
  (db.products||[]).forEach(p=>{let n=String(p.company||'').trim();if(n&&!db.companies.some(c=>String(c).toLowerCase()===n.toLowerCase()))db.companies.push(n)});
@@ -1905,6 +1928,13 @@ function editManualLedgerEntry(entryId){
  e.date=date;e.amount=amount;e.type=type.toLowerCase();e.note=note;
  if(save()){renderLedger();renderAllCustomerLedger();}
 }
+function deleteManualLedgerEntry(entryId){
+ const index=(db.manualLedgerEntries||[]).findIndex(x=>String(x.id)===String(entryId));if(index<0)return;
+ const entry=db.manualLedgerEntries[index];
+ if(!confirm('Is manual ledger entry ko delete karna hai? Yeh sirf selected manual entry delete karegi.'))return;
+ db.manualLedgerEntries.splice(index,1);
+ if(save()){renderLedger();renderAllCustomerLedger();renderCustomerList();alert('Manual ledger entry deleted.');}
+}
 function getLedgerCustomer(id){return (db.customers||[]).find(x=>String(x.id)===String(id))||(db.manualLedgerCustomers||[]).find(x=>String(x.id)===String(id));}
 function getCustomerLedgerRows(id){
  const isSampleSale=x=>String(x.kind||'').toLowerCase()==='samplesale'||!!x.sampleType||!!x.isSample||String(x.type||'').toLowerCase()==='sample';
@@ -1942,7 +1972,7 @@ function renderLedger(){
  if(!c){body.innerHTML='';document.getElementById('ledgerBalance').textContent='Rs 0.00';return}
  let from=document.getElementById('ledgerFrom')?.value||'',to=document.getElementById('ledgerTo')?.value||'';
  let tx=getCustomerLedgerRows(id).filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)),bal=0;
- body.innerHTML=tx.map(x=>{bal+=x.debit-x.credit;return `<tr><td>${esc(x.date)}</td><td>${esc(x.detail)}${x.editIndex!==undefined?' <button class="secondary" onclick="editCustomerPayment('+x.editIndex+')">Edit</button>':(x.manualEntryId!==undefined?' <button class="secondary" onclick="editManualLedgerEntry('+JSON.stringify(x.manualEntryId)+')">Edit</button>':'')}</td><td>${money(x.debit)}</td><td>${money(x.credit)}</td><td>${money(bal)}</td></tr>`}).join('');
+ body.innerHTML=tx.map(x=>{bal+=x.debit-x.credit;return `<tr><td>${esc(x.date)}</td><td>${esc(x.detail)}${x.editIndex!==undefined?' <button class="secondary" onclick="editCustomerPayment('+x.editIndex+')">Edit</button>':(x.manualEntryId!==undefined?' <button class="secondary" onclick="editManualLedgerEntry('+JSON.stringify(x.manualEntryId)+')">Edit</button> <button class="danger" onclick="deleteManualLedgerEntry('+JSON.stringify(x.manualEntryId)+')">Delete</button>':'')}</td><td>${money(x.debit)}</td><td>${money(x.credit)}</td><td>${money(bal)}</td></tr>`}).join('');
  document.getElementById('ledgerBalance').textContent='Rs '+money(bal);
 }
 function getAllCustomerLedgerData(){
@@ -2235,7 +2265,7 @@ function legacyPrintAllCustomerLedger(){
  let body=rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.phone)+'</td><td>'+money(x.debit)+'</td><td>'+money(x.credit)+'</td><td>'+money(x.balance)+'</td></tr>').join('');
  openPrintPage('Total Customer Ledger','<table><thead><tr><th>Customer</th><th>Phone</th><th>Total Debit</th><th>Total Credit</th><th>Balance</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><th colspan="2">Grand Total</th><th>'+money(td)+'</th><th>'+money(tc)+'</th><th>'+money(tb)+'</th></tr></tfoot></table>');
 }
-function renderCustomerList(){let body=document.getElementById('customerRows');if(!body)return;let q=(document.getElementById('customerSearch')?.value||'').trim().toLowerCase(),rows=(db.customers||[]).filter(c=>!q||String(c.name||'').toLowerCase().includes(q)||String(c.phone||'').toLowerCase().includes(q));let td=0,tc=0,tb=0;body.innerHTML=rows.map(c=>{let debit=db.sales.filter(x=>x.customerId===c.id).reduce((a,x)=>a+(+x.total||0),0),credit=db.payments.filter(x=>x.customerId===c.id).reduce((a,x)=>a+(+x.amount||0),0),bal=debit-credit;td+=debit;tc+=credit;tb+=bal;return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone||'')}</td><td>${money(debit)}</td><td>${money(credit)}</td><td>${money(bal)}</td><td></td></tr>`}).join('')||'<tr><td colspan="6">No customers found</td></tr>';document.getElementById('customerDebitTotal').textContent=money(td);document.getElementById('customerCreditTotal').textContent=money(tc);document.getElementById('customerBalanceTotal').textContent=money(tb)}
+function renderCustomerList(){let body=document.getElementById('customerRows');if(!body)return;let q=(document.getElementById('customerSearch')?.value||'').trim().toLowerCase(),rows=(db.customers||[]).filter(c=>!q||[c.name,c.area,c.phone,c.address,c.email].some(v=>String(v||'').toLowerCase().includes(q)));let td=0,tc=0,tb=0;body.innerHTML=rows.map(c=>{let debit=db.sales.filter(x=>String(x.customerId)===String(c.id)).reduce((a,x)=>a+(+x.total||0),0),credit=db.payments.filter(x=>String(x.customerId)===String(c.id)).reduce((a,x)=>a+(+x.amount||0),0),bal=debit-credit;td+=debit;tc+=credit;tb+=bal;return `<tr><td>${esc(c.name)}</td><td>${esc(c.area||'')}</td><td>${esc(c.phone||c.cell||'')}</td><td>${money(debit)}</td><td>${money(credit)}</td><td>${money(bal)}</td><td><button class="secondary" type="button" onclick="editCustomerDetails(${JSON.stringify(c.id)})">Edit</button></td></tr>`}).join('')||'<tr><td colspan="7">No customers found</td></tr>';document.getElementById('customerDebitTotal').textContent=money(td);document.getElementById('customerCreditTotal').textContent=money(tc);document.getElementById('customerBalanceTotal').textContent=money(tb)}
 function renderAll(){renderOrderBookingReports();renderCustomerList();renderSampleHistoryNew();if(document.getElementById('smProduct'))filterSampleProducts();renderExpenseInvoices();renderLists();renderProducts();renderLedgerOptions();renderSupplierOptions();renderReports();renderDetailReports();fillDatalists();renderDashboard();renderAdjustmentHistory();renderDebitCredit();renderProductDetails();renderCustomerReturnTab();if(document.getElementById("dailyReportDate")&&!document.getElementById("dailyReportDate").value)document.getElementById("dailyReportDate").value=today();renderBusinessReports()}
 
 
