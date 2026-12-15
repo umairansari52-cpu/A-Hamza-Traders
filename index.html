@@ -3912,6 +3912,17 @@ width:100%!important;
  const URL='https://skigyjqrzgunirmrkifn.supabase.co';
  const KEY='sb_publishable_jAENB33uEnyKHLE5WoC53Q_ya107qAw';
  let client=null, companyId=null, companyMembership=null;
+ // Make username login available before optional UI/storage setup can fail.
+ window.ahtLoginWithUsername=async(username,password)=>{
+   for(let n=0;!client&&n<30;n++)await new Promise(r=>setTimeout(r,300));
+   if(!client)throw new Error('Cloud connection abhi load nahi hui. Page refresh karein aur internet check karein.');
+   const response=await fetch(URL+'/functions/v1/aht-username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify({username,password})});
+   let result={};try{result=await response.json()}catch(e){}
+   if(!response.ok||!result.session)throw new Error(result.error||'Login failed. HTTP '+response.status);
+   const {error}=await client.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
+   if(error)throw error;
+   return true;
+ };
  function el(id){return document.getElementById(id)}
  function status(msg){const x=el('ahtCloudStatus');if(x)x.textContent=msg}
  async function loadCompanyContext(user){
@@ -3958,7 +3969,7 @@ width:100%!important;
   card.style.display='none';
   const localPanel=el('ahtLocalBackupPanel');if(localPanel)localPanel.style.display='block';
   host.insertBefore(card,el('ahtBackupNav').nextSibling);
-  showLastAutoSync();
+  try{showLastAutoSync()}catch(e){}
   const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   s.onload=async()=>{try{
     client=window.supabase.createClient(URL,KEY);
