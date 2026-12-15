@@ -1409,7 +1409,7 @@ startProductAutocomplete();
 <label><input type="checkbox" name="umPerm" value="dashboard"> Dashboard</label>
 </div>
 </div>
-<div class="actions" style="margin-top:12px"><button type="button" class="primary" onclick="ahtUMSavePermissions()">Save Selected User Permissions</button><button type="button" class="secondary" onclick="ahtUMSetActive(true)">Activate User</button><button type="button" class="secondary" onclick="ahtUMSetActive(false)">Deactivate User</button></div>
+<div class="actions" style="margin-top:12px"><button type="button" class="primary" onclick="ahtUMSavePermissions()">Save Selected User Permissions</button><button type="button" class="secondary" onclick="ahtUMSetActive(true)">Activate User</button><button type="button" class="secondary" onclick="ahtUMSetActive(false)">Deactivate User</button><button type="button" class="secondary" onclick="ahtUMSetPassword()">Set User Password</button></div>
 <p class="notice" style="margin-top:12px">User accounts Supabase Cloud mein bante hain. Har active user ka business data isi A.Hamza Traders shared cloud mein save hota hai. Permissions selected user par apply hoti hain.</p>
 </div>
 </section>
@@ -3859,6 +3859,13 @@ width:100%!important;
    try{umStatus('Permissions save ho rahi hain...');await invoke({action:'update',user_id:selectedUserId,permissions:permissionsFromForm()});umStatus('Permissions save ho gayi.');await window.ahtUMLoadUsers();}
    catch(e){umStatus('Permissions save nahi hui: '+(e.message||e));}
  };
+ window.ahtUMSetPassword=async function(){
+   if(!selectedUserId){umStatus('Pehle Users List se user select karein.');return;}
+   const password=$('umPassword')?.value||'';
+   if(password.length<6){umStatus('Password field mein kam az kam 6 characters enter karein.');return;}
+   try{await invoke({action:'update',user_id:selectedUserId,password});$('umPassword').value='';umStatus('Selected user ka password update ho gaya.');}
+   catch(e){umStatus('Password update nahi hua: '+(e.message||e));}
+ };
  window.ahtUMSetActive=async function(active){
    if(!selectedUserId){umStatus('Pehle Users List se user select karein.');return;}
    try{await invoke({action:'update',user_id:selectedUserId,is_active:active});umStatus(active?'User activate ho gaya.':'User deactivate ho gaya.');await window.ahtUMLoadUsers();}
@@ -3885,6 +3892,8 @@ width:100%!important;
    if(error)throw error;
    if(!data)throw new Error('Is email ko A.Hamza Traders company mein add nahi kiya gaya. Admin se rabta karein.');
    companyId=data.company_id;companyMembership=data;
+   document.querySelectorAll('[data-tab="userManagement"]').forEach(b=>b.style.display=data.role==='admin'?'':'none');
+   const umSection=document.getElementById('userManagement');if(umSection&&data.role!=='admin'&&umSection.classList.contains('active')){document.querySelectorAll('[data-tab="dashboard"]').forEach(b=>b.click());}
    const {data:shared,error:sharedError}=await client.from('aht_company_data').select('payload,updated_at').eq('company_id',companyId).maybeSingle();
    if(sharedError)throw sharedError;
    const arrays=['customers','products','sales','purchases'];
