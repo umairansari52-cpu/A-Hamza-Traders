@@ -3875,11 +3875,21 @@ width:100%!important;
    }
  };
  window.ahtUMSetPassword=async function(){
-   if(!selectedUserId){umStatus('Pehle Users List se user select karein.');return;}
+   const selected=document.querySelector('input[name="umSelectedUser"]:checked');
+   if(selected)selectedUserId=selected.value;
+   if(!selectedUserId){umStatus('Pehle Users List mein user ke samne gol button select karein.');return;}
    const password=$('umPassword')?.value||'';
-   if(password.length<6){umStatus('Password field mein kam az kam 6 characters enter karein.');return;}
-   try{await invoke({action:'update',user_id:selectedUserId,password});$('umPassword').value='';umStatus('Selected user ka password update ho gaya.');}
-   catch(e){umStatus('Password update nahi hua: '+(e.message||e));}
+   if(password.length<6){umStatus('Upar Password field mein naya password (kam az kam 6 characters) enter karein.');$('umPassword')?.focus();return;}
+   const btn=Array.from(document.querySelectorAll('button')).find(b=>(b.textContent||'').trim()==='Set User Password');
+   try{
+     if(btn){btn.disabled=true;btn.textContent='Updating...';}
+     umStatus('Selected user ka password update ho raha hai...');
+     const result=await invoke({action:'update',user_id:selectedUserId,password});
+     if(result&&result.success===false)throw new Error(result.error||'Server ne password update confirm nahi kiya.');
+     $('umPassword').value='';
+     umStatus('Password successfully update ho gaya. Ab isi username aur naye password se login karein.');
+   }catch(e){umStatus('Password update nahi hua: '+(e.message||String(e)));}
+   finally{if(btn){btn.disabled=false;btn.textContent='Set User Password';}}
  };
  window.ahtUMSetActive=async function(active){
    if(!selectedUserId){umStatus('Pehle Users List se user select karein.');return;}
