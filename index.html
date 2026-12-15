@@ -3855,9 +3855,24 @@ width:100%!important;
    }catch(e){umStatus('User create nahi hua: '+(e.message||e));}
  };
  window.ahtUMSavePermissions=async function(){
-   if(!selectedUserId){umStatus('Pehle Users List se user select karein.');return;}
-   try{umStatus('Permissions save ho rahi hain...');await invoke({action:'update',user_id:selectedUserId,permissions:permissionsFromForm()});umStatus('Permissions save ho gayi.');await window.ahtUMLoadUsers();}
-   catch(e){umStatus('Permissions save nahi hui: '+(e.message||e));}
+   const selected=document.querySelector('input[name="umSelectedUser"]:checked');
+   if(selected)selectedUserId=selected.value;
+   if(!selectedUserId){umStatus('Pehle Users List mein user ke samne gol button select karein.');return;}
+   const btn=Array.from(document.querySelectorAll('button')).find(b=>(b.textContent||'').trim()==='Save Selected User Permissions');
+   try{
+     if(btn){btn.disabled=true;btn.textContent='Saving...';}
+     umStatus('Permissions save ho rahi hain...');
+     const permissions=permissionsFromForm();
+     const result=await invoke({action:'update',user_id:selectedUserId,permissions});
+     if(result&&result.success===false)throw new Error(result.error||'Server ne save confirm nahi kiya.');
+     umStatus('Permissions save ho gayi. Users list refresh ho rahi hai...');
+     await window.ahtUMLoadUsers();
+     umStatus('Permissions successfully save ho gayi hain.');
+   }catch(e){
+     umStatus('Save nahi hua: '+(e.message||String(e)));
+   }finally{
+     if(btn){btn.disabled=false;btn.textContent='Save Selected User Permissions';}
+   }
  };
  window.ahtUMSetPassword=async function(){
    if(!selectedUserId){umStatus('Pehle Users List se user select karein.');return;}
