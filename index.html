@@ -3930,8 +3930,48 @@ width:100%!important;
    if(error)throw error;
    if(!data)throw new Error('Is email ko A.Hamza Traders company mein add nahi kiya gaya. Admin se rabta karein.');
    companyId=data.company_id;companyMembership=data;
-   document.querySelectorAll('[data-tab="userManagement"]').forEach(b=>b.style.display=data.role==='admin'?'':'none');
-   const umSection=document.getElementById('userManagement');if(umSection&&data.role!=='admin'&&umSection.classList.contains('active')){document.querySelectorAll('[data-tab="dashboard"]').forEach(b=>b.click());}
+   // Enforce the selected module permissions for non-admin users.
+   const isAdmin=data.role==='admin';
+   const perms=data.permissions&&typeof data.permissions==='object'?data.permissions:{};
+   const tabPermission={
+     sales:'sales.entry', purchase:'purchase.entry', sample:'sampleSales.entry',
+     products:'products.view', customers:'customers.view', ledger:'customerLedger.view',
+     supplierLedger:'supplierLedger.view', productsLedger:'productsLedger.view',
+     customerReturn:'returns.view', salesPurchaseReports:'reports.salesPurchase',
+     companySales:'reports.salesPurchase', productDetails:'reports.productDetails',
+     detailReports:'reports.datewise', reports:'reports.profit',
+     businessReports:'reports.daily', orderBookingReports:'reports.bookingSupplier',
+     expenses:'expenses.view', adjustment:'accounts.adjustment',
+     debitCredit:'accounts.debitCredit', dummyInvoiceTab:'sales.entry'
+   };
+   document.querySelectorAll('#nav [data-tab]').forEach(btn=>{
+     const tab=btn.getAttribute('data-tab');
+     let allowed=isAdmin;
+     if(!isAdmin){
+       if(tab==='userManagement') allowed=false;
+       else if(tab==='backup') allowed=!!(perms['backup.local']||perms['backup.cloud']||perms.cloud);
+       else if(tab==='dashboard') allowed=perms.dashboard===true;
+       else allowed=!!perms[tabPermission[tab]];
+     }
+     btn.style.display=allowed?'':'none';
+   });
+   document.querySelectorAll('main > section.tab').forEach(section=>{
+     const tab=section.id;
+     if(isAdmin){section.style.display='';return;}
+     const allowed=tab==='dashboard'?perms.dashboard===true:tab==='userManagement'?false:tab==='backup'?!!(perms['backup.local']||perms['backup.cloud']||perms.cloud):!!perms[tabPermission[tab]];
+     section.style.display=allowed?'':'none';
+     if(!allowed&&section.classList.contains('active'))section.classList.remove('active');
+   });
+   if(!isAdmin){
+     const firstAllowed=document.querySelector('#nav [data-tab]:not([style*="display: none"])');
+     const active=document.querySelector('main > section.tab.active');
+     if(!active||active.style.display==='none'){
+       document.querySelectorAll('main > section.tab').forEach(x=>x.classList.remove('active'));
+       const target=document.getElementById(firstAllowed?.getAttribute('data-tab')||'');
+       if(target)target.classList.add('active');
+     }
+   }
+   const umSection=document.getElementById('userManagement');if(umSection&& !isAdmin&&umSection.classList.contains('active')){document.querySelectorAll('[data-tab="dashboard"]').forEach(b=>b.click());}
    const {data:shared,error:sharedError}=await client.from('aht_company_data').select('payload,updated_at').eq('company_id',companyId).maybeSingle();
    if(sharedError)throw sharedError;
    const arrays=['customers','products','sales','purchases'];
