@@ -4086,24 +4086,26 @@ width:100%!important;
   authStatus('Username aur password se sign in karein.');
   window.ahtLoginWithUsername=async(username,password)=>{for(let n=0;!client&&n<30;n++)await new Promise(r=>setTimeout(r,300));if(!client)throw new Error('Cloud login service load nahi hui. Internet check karein.');const response=await fetch(URL+'/functions/v1/aht-username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify({username,password})});const result=await response.json();if(!response.ok||!result.session)throw new Error(result.error||'Login failed.');const {error}=await client.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;return true;};
   el('ahtCloudLogin').onclick=async()=>{try{authStatus('Sign In ho raha hai...');await window.ahtLoginWithUsername(el('ahtCloudUsername').value.trim(),el('ahtCloudPass').value);authStatus('Sign In successful.')}catch(e){authStatus('Sign In failed: '+(e.message||e))}};
-  const recoverySaveButton=el('ahtCloudSaveNewPass');
-  if(recoverySaveButton) recoverySaveButton.onclick=async function(ev){
-    ev.preventDefault();
-    const btn=this,msg=el('ahtRecoveryStatus');
+  // Save handler is delegated from document so it works even if recovery UI is moved/rebuilt.
+  document.addEventListener('click',async function(ev){
+    const btn=ev.target&&ev.target.closest?ev.target.closest('#ahtCloudSaveNewPass'):null;
+    if(!btn)return;
+    ev.preventDefault();ev.stopImmediatePropagation();
+    const msg=el('ahtRecoveryStatus');
     const say=t=>{if(msg){msg.textContent=t;msg.style.display='block'}authStatus(t)};
-    if(btn.disabled)return;
-    btn.disabled=true;btn.textContent='Saving...';
+    if(btn.dataset.saving==='1')return;
+    btn.dataset.saving='1';btn.disabled=true;btn.textContent='Saving...';
     say('Save button chal gaya. Password check ho raha hai...');
     try{
-      const p=el('ahtCloudNewPass').value,p2=el('ahtCloudNewPass2').value;
+      const p=el('ahtCloudNewPass')?.value||'',p2=el('ahtCloudNewPass2')?.value||'';
       if(p.length<6){say('Naya password kam az kam 6 characters ka hona chahiye.');return;}
       if(p!==p2){say('Dono passwords match nahi karte.');return;}
       for(let n=0;!client&&n<30;n++)await new Promise(r=>setTimeout(r,300));
-      if(!client){say('Cloud connection load nahi hui. Page refresh karke dobara try karein.');return;}
+      if(!client)throw new Error('Cloud connection load nahi hui. Internet check karein.');
       say('Recovery session check ho raha hai...');
       const {data:sessionData,error:sessionError}=await client.auth.getSession();
       if(sessionError)throw sessionError;
-      if(!sessionData||!sessionData.session){say('Recovery session nahi mila. Latest recovery email ka link dobara open karna hoga.');return;}
+      if(!sessionData?.session)throw new Error('Recovery session nahi mila. Latest recovery email ka link dobara open karna hoga.');
       say('Naya password save ho raha hai...');
       const {error:updateError}=await client.auth.updateUser({password:p});
       if(updateError)throw updateError;
@@ -4111,9 +4113,9 @@ width:100%!important;
       say('Password successfully change ho gaya. Ab naye password se login karein.');
       const overlay=el('ahtRecoveryOverlay');if(overlay)overlay.style.display='none';
       await client.auth.signOut();
-    }catch(e){say('Password update failed: '+(e&&e.message?e.message:String(e)));}
-    finally{btn.disabled=false;btn.textContent='Save New Password';}
-  };
+    }catch(e){say('Password update failed: '+(e?.message||String(e)));}
+    finally{btn.dataset.saving='0';btn.disabled=false;btn.textContent='Save New Password';}
+  },true);
   el('ahtCloudUpload').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');status('Data cloud par upload ho raha hai...');await loadCompanyContext(user);const {error}=await client.from('aht_company_data').upsert({company_id:companyId,payload:db,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:'company_id'});status(error?'Upload failed: '+error.message:'Upload successful. Shared company data cloud mein save ho gaya.')}catch(e){status('Upload error: '+(e.message||e))}};
   el('ahtCloudDownload').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');if(!confirm('Cloud data is device ke current data ko replace karega. Pehle JSON backup bana liya? Continue?'))return;await loadCompanyContext(user);const {data,error}=await client.from('aht_company_data').select('payload').eq('company_id',companyId).maybeSingle();if(error)return status('Download failed: '+error.message);if(!data||!data.payload)return status('Cloud par abhi data nahi. Pehle Upload karein.');if(!Array.isArray(data.payload.customers)||!Array.isArray(data.payload.products)||!Array.isArray(data.payload.sales)||!Array.isArray(data.payload.purchases))return status('Cloud data format valid nahi.');db=data.payload;if(save())status('Download successful. Data update ho gaya.')}catch(e){status('Download error: '+(e.message||e))}};
   el('ahtCloudEmailBackup').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');status('Cloud backup tayyar ho raha hai...');await loadCompanyContext(user);const {data,error}=await client.from('aht_company_data').select('payload,updated_at').eq('company_id',companyId).maybeSingle();if(error)return status('Cloud backup failed: '+error.message);if(!data||!data.payload)return status('Cloud par backup nahi mila. Pehle Upload karein.');const json=JSON.stringify(data.payload,null,2);const blob=new Blob([json],{type:'application/json'});const name='A-Hamza-Traders-Cloud-Backup.json';const url=window.URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},10000);status('Cloud backup file download ke liye bhej di gayi. Gmail khol kar Attach file se Downloads mein se '+name+' select karein, phir Send karein.')}catch(e){status('Cloud backup download failed: '+(e.message||e))}};
