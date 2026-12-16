@@ -4009,12 +4009,14 @@ width:100%!important;
   card.style.display='none';
   const localPanel=el('ahtLocalBackupPanel');if(localPanel)localPanel.style.display='block';
   host.insertBefore(card,el('ahtBackupNav').nextSibling);
+  const recoveryBox=el('ahtCloudNewPassBox');
+  if(recoveryBox){const recoveryOverlay=document.createElement('div');recoveryOverlay.id='ahtRecoveryOverlay';recoveryOverlay.style.cssText='display:none;position:fixed;inset:0;z-index:10050;background:#0009;align-items:center;justify-content:center;padding:18px';const recoveryCard=document.createElement('div');recoveryCard.className='card';recoveryCard.style.cssText='width:100%;max-width:380px;background:#fff;padding:22px;border-radius:14px;box-shadow:0 8px 30px #0005';const recoveryTitle=document.createElement('h2');recoveryTitle.textContent='Set New Password';recoveryCard.appendChild(recoveryTitle);recoveryCard.appendChild(recoveryBox);recoveryOverlay.appendChild(recoveryCard);document.body.appendChild(recoveryOverlay);}
   try{showLastAutoSync()}catch(e){}
   const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   s.onload=async()=>{try{
     client=window.supabase.createClient(URL,KEY);
     window.ahtSupabaseClient=client;
-    client.auth.onAuthStateChange(async (event,session)=>{if(event==='PASSWORD_RECOVERY'){const box=el('ahtCloudNewPassBox');if(box)box.style.display='block';authStatus('Recovery link verify ho gaya. Naya password enter karein.')}else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){showCloudView(!!(session&&session.user));if(session&&session.user){try{await loadCompanyContext(session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}else if(event==='SIGNED_OUT'){companyId=null;companyMembership=null;showCloudView(false)}});
+    client.auth.onAuthStateChange(async (event,session)=>{if(event==='PASSWORD_RECOVERY'){const box=el('ahtCloudNewPassBox');const overlay=el('ahtRecoveryOverlay');if(overlay)overlay.style.display='flex';if(box)box.style.display='block';authStatus('Recovery link verify ho gaya. Naya password enter karein.')}else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){showCloudView(!!(session&&session.user));if(session&&session.user){try{await loadCompanyContext(session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}else if(event==='SIGNED_OUT'){companyId=null;companyMembership=null;showCloudView(false)}});
     const {data,error}=await client.auth.getSession();
     if(error)authStatus('Session check nahi ho saka: '+error.message);else {showCloudView(!!(data.session&&data.session.user));if(data.session&&data.session.user){try{await loadCompanyContext(data.session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}
   }catch(e){authStatus('Connection error: '+(e.message||e))}};
