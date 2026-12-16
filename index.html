@@ -4065,9 +4065,20 @@ width:100%!important;
   s.onload=async()=>{try{
     client=window.supabase.createClient(URL,KEY);
     window.ahtSupabaseClient=client;
-    client.auth.onAuthStateChange(async (event,session)=>{if(event==='PASSWORD_RECOVERY'){const box=el('ahtCloudNewPassBox');const overlay=el('ahtRecoveryOverlay');if(overlay){overlay.style.display='flex';overlay.style.zIndex='10050';}if(box)box.style.display='block';authStatus('Recovery link verify ho gaya. Naya password enter karein.')}else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){showCloudView(!!(session&&session.user));if(session&&session.user){try{await loadCompanyContext(session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}else if(event==='SIGNED_OUT'){companyId=null;companyMembership=null;showCloudView(false)}});
+    const showRecoveryForm=()=>{const box=el('ahtCloudNewPassBox');const overlay=el('ahtRecoveryOverlay');if(overlay){overlay.style.display='flex';overlay.style.zIndex='10050';}if(box)box.style.display='block';authStatus('Recovery link verify ho gaya. Naya password enter karein.')};
+    client.auth.onAuthStateChange(async (event,session)=>{if(event==='PASSWORD_RECOVERY'){showRecoveryForm()}else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){showCloudView(!!(session&&session.user));if(session&&session.user){try{await loadCompanyContext(session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}else if(event==='SIGNED_OUT'){companyId=null;companyMembership=null;showCloudView(false)}});
+    const recoveryUrl=new URL(window.location.href);
+    const recoveryHash=new URLSearchParams(recoveryUrl.hash.replace(/^#/,''));
+    const recoveryCode=recoveryUrl.searchParams.get('code');
+    const recoveryType=recoveryUrl.searchParams.get('type')||recoveryHash.get('type');
+    const recoveryError=recoveryUrl.searchParams.get('error_description')||recoveryHash.get('error_description');
+    if(recoveryError){authStatus('Recovery link error: '+recoveryError)}
+    else if(recoveryType==='recovery'||recoveryCode){
+      if(recoveryCode){const {data:recoveryData,error:recoveryExchangeError}=await client.auth.exchangeCodeForSession(recoveryCode);if(recoveryExchangeError)authStatus('Recovery verify nahi ho saka: '+recoveryExchangeError.message);else showRecoveryForm()}
+      else {const {data:recoverySession,error:recoverySessionError}=await client.auth.getSession();if(recoverySessionError)authStatus('Recovery session check nahi ho saka: '+recoverySessionError.message);else if(recoverySession&&recoverySession.session)showRecoveryForm();else authStatus('Recovery link se session nahi mila. Email ka latest link dobara open karein.')}
+    }
     const {data,error}=await client.auth.getSession();
-    if(error)authStatus('Session check nahi ho saka: '+error.message);else {showCloudView(!!(data.session&&data.session.user));if(data.session&&data.session.user){try{await loadCompanyContext(data.session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}
+    if(error)authStatus('Session check nahi ho saka: '+error.message);else {if(!(recoveryType==='recovery'||recoveryCode))showCloudView(!!(data.session&&data.session.user));if(data.session&&data.session.user){try{await loadCompanyContext(data.session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}
   }catch(e){authStatus('Connection error: '+(e.message||e))}};
   s.onerror=()=>authStatus('Supabase library load nahi hui. Internet check karein.');
   document.head.appendChild(s);
