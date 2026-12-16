@@ -758,7 +758,7 @@ function startProductAutocomplete(){
 let productAutoObserverStarted=false;
 startProductAutocomplete();
 </script><body>
-<div id="loginScreen"><div class="card"><h2> A.Hamza Traders Login</h2><p class="muted">Please sign in to continue.</p><label>Username</label><input id="loginUser" autocomplete="username" placeholder="Username"><br><br><label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Password"><div class="actions"><button class="primary" style="width:100%" onclick="loginApp()">Login</button></div><p id="loginError" class="bad small"></p></div></div>
+<div id="loginScreen"><div class="card"><h2> A.Hamza Traders Login</h2><p class="muted">Please sign in to continue.</p><label>Username</label><input id="loginUser" autocomplete="username" placeholder="Username"><br><br><label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Password"><div class="actions"><button class="primary" style="width:100%" onclick="loginApp()">Login</button><button type="button" class="secondary" style="width:100%" onclick="ahtForgotPassword()">Forgot Password / Password Reset</button></div><p id="loginError" class="bad small"></p></div></div>
  <header><div class="brand"><div class="brand-mark">✚</div><div><h1>A.Hamza Traders</h1><small>Medicine Wholesaler & Retailers</small></div><div class="owner"><small>Proprietor:</small><strong>M. Umair</strong></div></div></header> 
 <nav id="nav" style="display:block!important;grid-template-columns:1fr!important;width:100%!important">
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:8px">
@@ -3989,6 +3989,23 @@ width:100%!important;
    if(error)throw error;
  }
  function authStatus(msg){const x=el('ahtCloudAuthStatus');if(x)x.textContent=msg}
+ window.ahtSendPasswordRecovery=async function(email){
+   for(let n=0;!client&&n<30;n++)await new Promise(r=>setTimeout(r,300));
+   if(!client)throw new Error('Cloud connection ready nahi. Internet check karke dobara try karein.');
+   const address=String(email||'').trim();
+   if(!address||!/^\S+@\S+\.\S+$/.test(address))throw new Error('Apna registered email address sahi enter karein.');
+   const {error}=await client.auth.resetPasswordForEmail(address,{redirectTo:'https://umairansari52-cpu.github.io/A-Hamza-Traders/'});
+   if(error)throw error;
+   return true;
+ };
+ window.ahtForgotPassword=async function(){
+   const email=prompt('Apna registered email address enter karein:');
+   if(email===null)return;
+   const out=document.getElementById('loginError');
+   if(out)out.textContent='Password reset email bheji ja rahi hai...';
+   try{await window.ahtSendPasswordRecovery(email);if(out)out.textContent='Reset email bhej di gayi. Gmail khol kar latest email ka link Chrome mein open karein.';}
+   catch(e){if(out)out.textContent=e.message||'Reset email nahi bheji ja saki.';}
+ };
  const LAST_SYNC_KEY='AHT_LAST_AUTO_CLOUD_SYNC';
  function showLastAutoSync(){const x=el('ahtCloudLastSync');if(!x)return;const v=localStorage.getItem(LAST_SYNC_KEY);if(!v){x.textContent='Last Auto Sync: Abhi tak koi successful auto sync nahi hua.';return}const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).formatToParts(new Date(v));const get=t=>parts.find(p=>p.type===t)?.value||'';x.textContent='Last Auto Sync: '+get('day')+'-'+get('month')+'-'+get('year')+' '+get('hour')+':'+get('minute')+' '+get('dayPeriod')+' (Pakistan time)'}
  function markAutoSync(){const now=new Date().toISOString();localStorage.setItem(LAST_SYNC_KEY,now);showLastAutoSync()}
@@ -4016,7 +4033,7 @@ width:100%!important;
   s.onload=async()=>{try{
     client=window.supabase.createClient(URL,KEY);
     window.ahtSupabaseClient=client;
-    client.auth.onAuthStateChange(async (event,session)=>{if(event==='PASSWORD_RECOVERY'){const box=el('ahtCloudNewPassBox');const overlay=el('ahtRecoveryOverlay');if(overlay)overlay.style.display='flex';if(box)box.style.display='block';authStatus('Recovery link verify ho gaya. Naya password enter karein.')}else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){showCloudView(!!(session&&session.user));if(session&&session.user){try{await loadCompanyContext(session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}else if(event==='SIGNED_OUT'){companyId=null;companyMembership=null;showCloudView(false)}});
+    client.auth.onAuthStateChange(async (event,session)=>{if(event==='PASSWORD_RECOVERY'){const box=el('ahtCloudNewPassBox');const overlay=el('ahtRecoveryOverlay');if(overlay){overlay.style.display='flex';overlay.style.zIndex='10050';}if(box)box.style.display='block';authStatus('Recovery link verify ho gaya. Naya password enter karein.')}else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){showCloudView(!!(session&&session.user));if(session&&session.user){try{await loadCompanyContext(session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}else if(event==='SIGNED_OUT'){companyId=null;companyMembership=null;showCloudView(false)}});
     const {data,error}=await client.auth.getSession();
     if(error)authStatus('Session check nahi ho saka: '+error.message);else {showCloudView(!!(data.session&&data.session.user));if(data.session&&data.session.user){try{await loadCompanyContext(data.session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}
   }catch(e){authStatus('Connection error: '+(e.message||e))}};
