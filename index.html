@@ -3944,14 +3944,14 @@ width:100%!important;
 
 /* AHT_SUPABASE_CLOUD_SYNC_V2 */
 (function(){
- const URL='https://skigyjqrzgunirmrkifn.supabase.co';
+ const SUPABASE_URL='https://skigyjqrzgunirmrkifn.supabase.co';
  const KEY='sb_publishable_jAENB33uEnyKHLE5WoC53Q_ya107qAw';
  let client=null, companyId=null, companyMembership=null;
  // Make username login available before optional UI/storage setup can fail.
  window.ahtLoginWithUsername=async(username,password)=>{
    for(let n=0;!client&&n<30;n++)await new Promise(r=>setTimeout(r,300));
    if(!client)throw new Error('Cloud connection abhi load nahi hui. Page refresh karein aur internet check karein.');
-   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);let response;try{response=await fetch(URL+'/functions/v1/aht-username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify({username,password}),signal:controller.signal});}catch(e){if(e.name==='AbortError')throw new Error('Server se jawab nahi mila. Internet check karke dobara login karein.');throw new Error('Login connection fail hui. Internet check karein aur dobara try karein.');}finally{clearTimeout(timeout)}
+   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);let response;try{response=await fetch(SUPABASE_URL+'/functions/v1/aht-username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify({username,password}),signal:controller.signal});}catch(e){if(e.name==='AbortError')throw new Error('Server se jawab nahi mila. Internet check karke dobara login karein.');throw new Error('Login connection fail hui. Internet check karein aur dobara try karein.');}finally{clearTimeout(timeout)}
    let result={};try{result=await response.json()}catch(e){}
    if(!response.ok||!result.session)throw new Error(result.error||'Login failed. HTTP '+response.status);
    const {error}=await client.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
@@ -4036,7 +4036,7 @@ width:100%!important;
  }
  let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncAgain=false;
  window.ahtScheduleCloudSync=function(){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>window.ahtRunCloudSync(),1400)};
- window.ahtRunCloudSync=async function(){if(!client)return;const {data:{user}}=await client.auth.getUser();if(!user)return;if(cloudSyncBusy){cloudSyncAgain=true;return}cloudSyncBusy=true;try{const snapshot=JSON.parse(JSON.stringify(db));await loadCompanyContext(user);if(!companyId)throw new Error('Company workspace not found.');await sharedUpsert(snapshot);if(error)status('Auto cloud backup failed: '+error.message);else{markAutoSync();status('Auto cloud backup successful. Aapki latest entry cloud mein save ho gayi.')}}catch(e){status('Auto cloud backup failed: '+(e.message||e))}finally{cloudSyncBusy=false;if(cloudSyncAgain){cloudSyncAgain=false;window.ahtScheduleCloudSync()}}};
+ window.ahtRunCloudSync=async function(){if(!client)return;const {data:{user}}=await client.auth.getUser();if(!user)return;if(cloudSyncBusy){cloudSyncAgain=true;return}cloudSyncBusy=true;try{const snapshot=JSON.parse(JSON.stringify(db));await loadCompanyContext(user);if(!companyId)throw new Error('Company workspace not found.');await sharedUpsert(snapshot);markAutoSync();status('Auto cloud backup successful. Aapki latest entry cloud mein save ho gayi.')}catch(e){status('Auto cloud backup failed: '+(e.message||e))}finally{cloudSyncBusy=false;if(cloudSyncAgain){cloudSyncAgain=false;window.ahtScheduleCloudSync()}}};
  function setup(){
   const host=el('backup');if(!host||el('ahtCloudCard'))return;
   const card=document.createElement('div');card.className='card';card.id='ahtCloudCard';
@@ -4079,7 +4079,7 @@ width:100%!important;
   try{showLastAutoSync()}catch(e){}
   const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   s.onload=async()=>{try{
-    client=window.supabase.createClient(URL,KEY);
+    client=window.supabase.createClient(SUPABASE_URL,KEY);
     window.ahtSupabaseClient=client;
     const showRecoveryForm=()=>{const box=el('ahtCloudNewPassBox');const overlay=el('ahtRecoveryOverlay');if(overlay){overlay.style.display='flex';overlay.style.zIndex='10050';}if(box)box.style.display='block';authStatus('Recovery link verify ho gaya. Naya password enter karein.')};
     client.auth.onAuthStateChange(async (event,session)=>{if(event==='PASSWORD_RECOVERY'){showRecoveryForm()}else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){showCloudView(!!(session&&session.user));if(session&&session.user){try{await loadCompanyContext(session.user)}catch(e){status('Shared Cloud: '+(e.message||e))}}}else if(event==='SIGNED_OUT'){companyId=null;companyMembership=null;showCloudView(false)}});
@@ -4100,7 +4100,7 @@ width:100%!important;
   document.head.appendChild(s);
   el('ahtCloudSignup').style.display='none';
   authStatus('Username aur password se sign in karein.');
-  window.ahtLoginWithUsername=async(username,password)=>{for(let n=0;!client&&n<30;n++)await new Promise(r=>setTimeout(r,300));if(!client)throw new Error('Cloud login service load nahi hui. Internet check karein.');const response=await fetch(URL+'/functions/v1/aht-username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify({username,password})});const result=await response.json();if(!response.ok||!result.session)throw new Error(result.error||'Login failed.');const {error}=await client.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;return true;};
+  window.ahtLoginWithUsername=async(username,password)=>{for(let n=0;!client&&n<30;n++)await new Promise(r=>setTimeout(r,300));if(!client)throw new Error('Cloud login service load nahi hui. Internet check karein.');const response=await fetch(SUPABASE_URL+'/functions/v1/aht-username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify({username,password})});const result=await response.json();if(!response.ok||!result.session)throw new Error(result.error||'Login failed.');const {error}=await client.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;return true;};
   el('ahtCloudLogin').onclick=async()=>{try{authStatus('Sign In ho raha hai...');await window.ahtLoginWithUsername(el('ahtCloudUsername').value.trim(),el('ahtCloudPass').value);authStatus('Sign In successful.')}catch(e){authStatus('Sign In failed: '+(e.message||e))}};
   el('ahtCloudUpload').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');status('Data cloud par upload ho raha hai...');await loadCompanyContext(user);const {error}=await client.from('aht_company_data').upsert({company_id:companyId,payload:db,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:'company_id'});status(error?'Upload failed: '+error.message:'Upload successful. Shared company data cloud mein save ho gaya.')}catch(e){status('Upload error: '+(e.message||e))}};
   el('ahtCloudDownload').onclick=async()=>{try{if(!client)return status('Connection abhi ready nahi.');const {data:{user}}=await client.auth.getUser();if(!user)return status('Pehle Cloud Sign In karein.');if(!confirm('Cloud data is device ke current data ko replace karega. Pehle JSON backup bana liya? Continue?'))return;await loadCompanyContext(user);const {data,error}=await client.from('aht_company_data').select('payload').eq('company_id',companyId).maybeSingle();if(error)return status('Download failed: '+error.message);if(!data||!data.payload)return status('Cloud par abhi data nahi. Pehle Upload karein.');if(!Array.isArray(data.payload.customers)||!Array.isArray(data.payload.products)||!Array.isArray(data.payload.sales)||!Array.isArray(data.payload.purchases))return status('Cloud data format valid nahi.');db=data.payload;if(save())status('Download successful. Data update ho gaya.')}catch(e){status('Download error: '+(e.message||e))}};
