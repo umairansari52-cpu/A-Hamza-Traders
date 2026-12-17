@@ -1750,7 +1750,12 @@ function getSupplierLedgerTransactions(name){
  return [
   ...(db.purchases||[]).map((x,i)=>({date:x.date,detail:'Purchase '+(x.no||''),debit:0,credit:+x.total||0,type:'purchase',index:i,no:x.no||''})).filter(x=>supplierKey(db.purchases[x.index]?.supplier)===key),
   ...(db.supplierPayments||[]).map((x,i)=>({date:x.date,detail:x.note||'Payment made',debit:+x.amount||0,credit:0,type:'payment',index:i}))
-    .filter(x=>supplierKey(db.supplierPayments[x.index]?.supplier)===key)
+    .filter(x=>supplierKey(db.supplierPayments[x.index]?.supplier)===key),
+  ...(db.adjustments||[]).filter(a=>supplierKey(a.customer)===key).map(a=>{
+   const received=(a.payments||[]).length?(a.payments||[]).reduce((sum,p)=>sum+(+p.amount||0),0):(+a.received||0);
+   const items=(a.items||[]).map(i=>(i.name||'')+' x '+(+i.qty||0)).filter(Boolean).join(', ');
+   return {date:a.date,detail:'ADJUSTMENT ADJ-'+String(a.id||'')+' | '+items+' | Total: Rs '+money(+a.total||0)+' | Discount: Rs '+money(+a.discount||0)+' | Received: Rs '+money(received)+' | Remaining: Rs '+money(Math.max(0,(+a.discount||0)-received)),debit:0,credit:0,type:'adjustment',no:'ADJ-'+String(a.id||'')};
+  })
  ].filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 }
 function renderSupplierLedger(){
