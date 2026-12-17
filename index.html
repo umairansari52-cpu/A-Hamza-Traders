@@ -3290,10 +3290,29 @@ width:100%!important;
     if(!username||!password){error.textContent='Username aur password enter karein.';return;}
     error.textContent='Login ho raha hai...';
     try{
+      // Internet unavailable: allow this device's previously cloud-authenticated user
+      // to open its locally saved data. No cloud sync happens until internet returns.
+      var offlineUser='';
+      try{offlineUser=localStorage.getItem('AHT_OFFLINE_USER')||'';}catch(storageError){}
+      if(!navigator.onLine){
+        if(offlineUser && offlineUser.toLowerCase()===username.toLowerCase()){
+          try{sessionStorage.setItem('ahtAuthenticated','1');}catch(storageError){}
+          document.body.classList.add('authenticated');
+          var offlineScreen=document.getElementById('loginScreen');
+          if(offlineScreen)offlineScreen.style.display='none';
+          error.textContent='';
+          alert('Offline mode: sirf is device ka saved data khulega. Cloud sync internet wapas aane par hogi.');
+          return;
+        }
+        throw new Error('Pehli dafa online login zaroori hai. Internet connect karke Umair user se login karein.');
+      }
       for(var n=0;!window.ahtLoginWithUsername&&n<30;n++)await new Promise(r=>setTimeout(r,300));
       if(!window.ahtLoginWithUsername)throw new Error('Login service load nahi hui. Internet check karein.');
       await window.ahtLoginWithUsername(username,password);
-      try{sessionStorage.setItem('ahtAuthenticated','1');}catch(storageError){}
+      try{
+        sessionStorage.setItem('ahtAuthenticated','1');
+        localStorage.setItem('AHT_OFFLINE_USER',username);
+      }catch(storageError){}
       document.body.classList.add('authenticated');
       var screen=document.getElementById('loginScreen');
       if(screen)screen.style.display='none';
