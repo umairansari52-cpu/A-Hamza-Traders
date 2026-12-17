@@ -1751,11 +1751,6 @@ function getSupplierLedgerTransactions(name){
   ...(db.purchases||[]).map((x,i)=>({date:x.date,detail:'Purchase '+(x.no||''),debit:0,credit:+x.total||0,type:'purchase',index:i,no:x.no||''})).filter(x=>supplierKey(db.purchases[x.index]?.supplier)===key),
   ...(db.supplierPayments||[]).map((x,i)=>({date:x.date,detail:x.note||'Payment made',debit:+x.amount||0,credit:0,type:'payment',index:i}))
     .filter(x=>supplierKey(db.supplierPayments[x.index]?.supplier)===key),
-  ...(db.adjustments||[]).filter(a=>supplierKey(a.customer)===key).map(a=>{
-   const received=(a.payments||[]).length?(a.payments||[]).reduce((sum,p)=>sum+(+p.amount||0),0):(+a.received||0);
-   const items=(a.items||[]).map(i=>(i.name||'')+' x '+(+i.qty||0)).filter(Boolean).join(', ');
-   return {date:a.date,detail:'ADJUSTMENT ADJ-'+String(a.id||'')+' | '+items+' | Total: Rs '+money(+a.total||0)+' | Discount: Rs '+money(+a.discount||0)+' | Received: Rs '+money(received)+' | Remaining: Rs '+money(Math.max(0,(+a.discount||0)-received)),debit:0,credit:0,type:'adjustment',no:'ADJ-'+String(a.id||'')};
-  })
  ].filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 }
 function renderSupplierLedger(){
@@ -1979,7 +1974,6 @@ function getCustomerLedgerRows(id){
   ...invoiceRows(normalSales),
   ...invoiceRows(sampleSales),
   ...db.payments.map((p,i)=>({p,i})).filter(x=>String(x.p.customerId)===String(id)).map(x=>({date:x.p.date,detail:(x.p.invoiceNo?'Payment against Invoice '+x.p.invoiceNo+' — ':'')+(x.p.note||'Payment received'),debit:0,credit:+x.p.amount||0,editIndex:x.i,no:x.p.invoiceNo||'-',invoiceAmount:0})),
- ...(db.adjustments||[]).filter(a=>String(a.customer||'').trim().toLowerCase()===String(getLedgerCustomer(id)?.name||'').trim().toLowerCase()).map(a=>{const received=(a.payments||[]).length?(a.payments||[]).reduce((sum,p)=>sum+(+p.amount||0),0):(+a.received||0);const discount=+a.discount||0;return {date:a.date,detail:'ADJUSTMENT ADJ-'+String(a.id||'')+' | Discount: Rs '+money(discount)+' | Received: Rs '+money(received)+' | Remaining: Rs '+money(Math.max(0,discount-received)),debit:0,credit:0,no:'ADJ-'+String(a.id||''),invoiceAmount:0,isAdjustment:true};}),
  ...(db.manualLedgerEntries||[]).filter(x=>String(x.customerId)===String(id)).map(x=>({date:x.date,detail:'MANUAL: '+(x.note||'Entry'),debit:x.type==='debit'?(+x.amount||0):0,credit:x.type==='credit'?(+x.amount||0):0,no:'-',invoiceAmount:0,manualEntryId:x.id})),
  ...(db.customerLedgerRemarks||[]).filter(x=>String(x.customerId)===String(id)).map(x=>({date:x.date,detail:'REMARK: '+x.remark,debit:0,credit:0,no:'-',invoiceAmount:0,isRemark:true}))
  ].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
