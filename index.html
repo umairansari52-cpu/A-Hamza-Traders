@@ -3287,7 +3287,7 @@ width:100%!important;
     var digest=await crypto.subtle.digest('SHA-256',bytes);
     return Array.from(new Uint8Array(digest)).map(function(x){return x.toString(16).padStart(2,'0')}).join('');
   }
-  function unlockOffline(error,user,pass,username,password){
+  function unlockOffline(error,user,pass,username,password,silent){
     var offlineUser='',savedHash='';
     try{offlineUser=localStorage.getItem('AHT_OFFLINE_USER')||'';savedHash=localStorage.getItem('AHT_OFFLINE_PASSWORD_HASH')||'';}catch(e){}
     return passwordHash(password).then(function(hash){
@@ -3297,7 +3297,7 @@ width:100%!important;
         var screen=document.getElementById('loginScreen');
         if(screen)screen.style.display='none';
         error.textContent='';
-        alert('Offline mode: is device ka saved data khulega. Internet wapas aane par cloud sync hogi.');
+        if(!silent)alert('Offline mode: is device ka saved data khulega. Internet wapas aane par cloud sync hogi.');
         return true;
       }
       return false;
@@ -3315,6 +3315,11 @@ width:100%!important;
       if(!navigator.onLine){
         if(await unlockOffline(error,user,pass,username,password))return;
         throw new Error('Offline login ke liye pehle internet par Umair se login karna zaroori hai. Password bhi wahi enter karein.');
+      }
+      // Open immediately with this device's previously verified password hash; refresh cloud session in background.
+      if(await unlockOffline(error,user,pass,username,password,true)){
+        if(window.ahtLoginWithUsername)window.ahtLoginWithUsername(username,password).catch(function(e){console.warn('Background cloud sign-in:',e&&e.message||e);});
+        return;
       }
       for(var n=0;!window.ahtLoginWithUsername&&n<30;n++)await new Promise(r=>setTimeout(r,300));
       if(!window.ahtLoginWithUsername)throw new Error('Login service load nahi hui. Internet check karein.');
