@@ -3279,8 +3279,30 @@ width:100%!important;
 </style>
 
 <script>
-/* Login fallback: all users authenticate through the shared Supabase username login. */
+/* Login fallback: cloud login with secure local offline password verification. */
 (function(){
+  async function passwordHash(value){
+    if(!window.crypto||!crypto.subtle)throw new Error('Is browser mein secure offline login supported nahi. Chrome update karein.');
+    var bytes=new TextEncoder().encode(value);
+    var digest=await crypto.subtle.digest('SHA-256',bytes);
+    return Array.from(new Uint8Array(digest)).map(function(x){return x.toString(16).padStart(2,'0')}).join('');
+  }
+  function unlockOffline(error,user,pass,username,password){
+    var offlineUser='',savedHash='';
+    try{offlineUser=localStorage.getItem('AHT_OFFLINE_USER')||'';savedHash=localStorage.getItem('AHT_OFFLINE_PASSWORD_HASH')||'';}catch(e){}
+    return passwordHash(password).then(function(hash){
+      if(offlineUser && offlineUser.toLowerCase()===username.toLowerCase() && savedHash && hash===savedHash){
+        try{sessionStorage.setItem('ahtAuthenticated','1');}catch(e){}
+        document.body.classList.add('authenticated');
+        var screen=document.getElementById('loginScreen');
+        if(screen)screen.style.display='none';
+        error.textContent='';
+        alert('Offline mode: is device ka saved data khulega. Internet wapas aane par cloud sync hogi.');
+        return true;
+      }
+      return false;
+    });
+  }
   window.loginApp=async function(){
     var user=document.getElementById('loginUser');
     var pass=document.getElementById('loginPass');
@@ -3290,28 +3312,23 @@ width:100%!important;
     if(!username||!password){error.textContent='Username aur password enter karein.';return;}
     error.textContent='Login ho raha hai...';
     try{
-      // Internet unavailable: allow this device's previously cloud-authenticated user
-      // to open its locally saved data. No cloud sync happens until internet returns.
-      var offlineUser='';
-      try{offlineUser=localStorage.getItem('AHT_OFFLINE_USER')||'';}catch(storageError){}
       if(!navigator.onLine){
-        if(offlineUser && offlineUser.toLowerCase()===username.toLowerCase()){
-          try{sessionStorage.setItem('ahtAuthenticated','1');}catch(storageError){}
-          document.body.classList.add('authenticated');
-          var offlineScreen=document.getElementById('loginScreen');
-          if(offlineScreen)offlineScreen.style.display='none';
-          error.textContent='';
-          alert('Offline mode: sirf is device ka saved data khulega. Cloud sync internet wapas aane par hogi.');
-          return;
-        }
-        throw new Error('Pehli dafa online login zaroori hai. Internet connect karke Umair user se login karein.');
+        if(await unlockOffline(error,user,pass,username,password))return;
+        throw new Error('Offline login ke liye pehle internet par Umair se login karna zaroori hai. Password bhi wahi enter karein.');
       }
       for(var n=0;!window.ahtLoginWithUsername&&n<30;n++)await new Promise(r=>setTimeout(r,300));
       if(!window.ahtLoginWithUsername)throw new Error('Login service load nahi hui. Internet check karein.');
-      await window.ahtLoginWithUsername(username,password);
+      try{
+        await window.ahtLoginWithUsername(username,password);
+      }catch(loginError){
+        if(await unlockOffline(error,user,pass,username,password))return;
+        throw loginError;
+      }
+      var hash=await passwordHash(password);
       try{
         sessionStorage.setItem('ahtAuthenticated','1');
         localStorage.setItem('AHT_OFFLINE_USER',username);
+        localStorage.setItem('AHT_OFFLINE_PASSWORD_HASH',hash);
       }catch(storageError){}
       document.body.classList.add('authenticated');
       var screen=document.getElementById('loginScreen');
@@ -3319,8 +3336,7 @@ width:100%!important;
       error.textContent='';
     }catch(e){error.textContent=e.message||'Username ya password ghalat hai.';}
   };
-})();
-</script>
+})();</script>
 
 <script>
 /* Per-product entry staging for the four existing invoice types. */
