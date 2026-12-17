@@ -4098,7 +4098,7 @@ width:100%!important;
   }catch(e){authStatus('Connection error: '+(e.message||e))}};
   s.onerror=()=>authStatus('Supabase library load nahi hui. Internet check karein.');
   document.head.appendChild(s);
-  el('ahtCloudSignup').style.display='none';
+  const signupButton=el('ahtCloudSignup');if(signupButton)signupButton.style.display='none';
   authStatus('Username aur password se sign in karein.');
   window.ahtLoginWithUsername=async(username,password)=>{for(let n=0;!client&&n<30;n++)await new Promise(r=>setTimeout(r,300));if(!client)throw new Error('Cloud login service load nahi hui. Internet check karein.');const response=await fetch(SUPABASE_URL+'/functions/v1/aht-username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify({username,password})});const result=await response.json();if(!response.ok||!result.session)throw new Error(result.error||'Login failed.');const {error}=await client.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;return true;};
   el('ahtCloudLogin').onclick=async()=>{try{authStatus('Sign In ho raha hai...');await window.ahtLoginWithUsername(el('ahtCloudUsername').value.trim(),el('ahtCloudPass').value);authStatus('Sign In successful.')}catch(e){authStatus('Sign In failed: '+(e.message||e))}};
