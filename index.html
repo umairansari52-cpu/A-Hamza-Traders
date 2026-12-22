@@ -4341,16 +4341,31 @@ function printMonthlyBusinessReport(){
 }
 
 /* AHT CASH BANK MODULE */
+function cbResolveAccount(x){
+ const raw=String(x?.paymentMode||x?.paymentMethod||x?.paidThrough||x?.account||x?.bankName||x?.method||'').toLowerCase().replace(/[^a-z]/g,'');
+ if(raw.includes('habib')||raw.includes('bankalhabib'))return 'Bank Al Habib';
+ if(raw==='ubl'||raw.includes('unitedbank'))return 'UBL';
+ if(raw.includes('faysal'))return 'Faysal Bank';
+ if(raw.includes('easypaisa')||raw.includes('easypay'))return 'EasyPaisa';
+ if(raw.includes('jazzcash')||raw.includes('jazz'))return 'JazzCash';
+ if(raw.includes('cash'))return 'Cash in Hand';
+ return 'Cash in Hand';
+}
 function cbAutoEntries(){
  const out=[];
- (db.sales||[]).forEach(x=>{const n=+x.paid||0;if(n>0)out.push({date:x.date||today(),account:'Cash in Hand',description:'Customer invoice received - '+(x.no||x.customer||'Sales'),type:'received',amount:n,remarks:'Automatic from sales invoice',_auto:true});});
- (db.payments||[]).forEach(x=>{const n=+x.amount||0;if(n>0){const c=(db.customers||[]).find(v=>String(v.id)===String(x.customerId));out.push({date:x.date||today(),account:'Cash in Hand',description:'Customer recovery - '+(c?.name||'Customer'),type:'received',amount:n,remarks:x.note||'Automatic from customer ledger',_auto:true});}});
- (db.purchases||[]).forEach(x=>{const n=+x.paid||0;if(n>0)out.push({date:x.date||today(),account:'Cash in Hand',description:'Supplier invoice payment - '+(x.no||x.supplier||'Purchase'),type:'paid',amount:n,remarks:'Automatic from purchase invoice',_auto:true});});
- (db.supplierPayments||[]).forEach(x=>{const n=+x.amount||0;if(n>0)out.push({date:x.date||today(),account:'Cash in Hand',description:'Supplier payment - '+(x.supplier||'Supplier'),type:'paid',amount:n,remarks:x.note||'Automatic from supplier ledger',_auto:true});});
- (db.expenses||[]).forEach(x=>{const n=+x.amount||0;if(n>0)out.push({date:x.date||today(),account:'Cash in Hand',description:'Expense - '+(x.category||x.description||'Expense'),type:'paid',amount:n,remarks:x.description||'Automatic from expense entry',_auto:true});});
+ (db.sales||[]).forEach(x=>{const n=+x.paid||0;if(n>0)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Customer invoice received - '+(x.no||x.customer||'Sales'),type:'received',amount:n,remarks:'Automatic from sales invoice',_auto:true});});
+ (db.payments||[]).forEach(x=>{const n=+x.amount||0;if(n>0){const c=(db.customers||[]).find(v=>String(v.id)===String(x.customerId));out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Customer recovery - '+(c?.name||'Customer'),type:'received',amount:n,remarks:x.note||'Automatic from customer ledger',_auto:true});}});
+ (db.purchases||[]).forEach(x=>{const n=+x.paid||0;if(n>0)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Supplier invoice payment - '+(x.no||x.supplier||'Purchase'),type:'paid',amount:n,remarks:'Automatic from purchase invoice',_auto:true});});
+ (db.supplierPayments||[]).forEach(x=>{const n=+x.amount||0;if(n>0)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Supplier payment - '+(x.supplier||'Supplier'),type:'paid',amount:n,remarks:x.note||'Automatic from supplier ledger',_auto:true});});
+ (db.expenses||[]).forEach(x=>{const n=+x.amount||0;if(n>0)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Expense - '+(x.category||x.description||'Expense'),type:'paid',amount:n,remarks:x.description||'Automatic from expense entry',_auto:true});});
  return out;
 }
-function cbInit(){db.cashBankAccounts=db.cashBankAccounts||[];db.cashBankEntries=db.cashBankEntries||[];if(!db.cashBankAccounts.some(a=>(a.name||'').toLowerCase()==='cash in hand')){db.cashBankAccounts.push({name:'Cash in Hand',type:'Cash',opening:0});save();}var d=document.getElementById('cbDate');if(d&&!d.value)d.value=today();cbRender();}
+function cbInit(){
+ db.cashBankAccounts=db.cashBankAccounts||[];db.cashBankEntries=db.cashBankEntries||[];
+ const defaults=[{name:'Cash in Hand',type:'Cash'},{name:'Bank Al Habib',type:'Bank'},{name:'UBL',type:'Bank'},{name:'Faysal Bank',type:'Bank'},{name:'EasyPaisa',type:'Bank'},{name:'JazzCash',type:'Bank'}];
+ defaults.forEach(d=>{if(!db.cashBankAccounts.some(a=>(a.name||'').toLowerCase()===d.name.toLowerCase()))db.cashBankAccounts.push({...d,opening:0});});
+ save();var d=document.getElementById('cbDate');if(d&&!d.value)d.value=today();cbRender();
+}
 function cbAccountBalance(name){var a=(db.cashBankAccounts||[]).find(x=>x.name===name);var bal=a?(+a.opening||0):0;[...(db.cashBankEntries||[]),...cbAutoEntries()].filter(x=>x.account===name).forEach(x=>{bal+=(x.type==='received'?1:-1)*(+x.amount||0)});return bal;}
 function cbSaveAccount(){var name=(document.getElementById('cbAccountName').value||'').trim(),type=document.getElementById('cbAccountType').value,opening=Number(document.getElementById('cbOpening').value)||0;if(!name){alert('Account name enter karein');return;}var a=(db.cashBankAccounts||[]).find(x=>x.name.toLowerCase()===name.toLowerCase());if(a){a.type=type;a.opening=opening;}else{db.cashBankAccounts.push({name:name,type:type,opening:opening});}if(save()){cbRender();alert('Account save ho gaya.');}}
 function cbClearEntry(){['cbDescription','cbAmount','cbRemarks'].forEach(id=>document.getElementById(id).value='');document.getElementById('cbType').value='received';document.getElementById('cbDate').value=today();window.cbEditingIndex=null;}
