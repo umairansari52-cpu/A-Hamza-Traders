@@ -3692,7 +3692,7 @@ width:100%!important;
       var debit=db.sales.filter(function(x){return x.customerId===c.id;}).reduce(function(a,x){return a+(+x.total||0);},0);
       var credit=db.payments.filter(function(x){return x.customerId===c.id;}).reduce(function(a,x){return a+(+x.amount||0);},0);
       var bal=debit-credit;d+=debit;cr+=credit;b+=bal;
-      return '<tr><td>'+esc(c.code||'')+'</td><td>'+esc(c.name)+'</td><td>'+esc(c.phone||'')+'</td><td>'+money(debit)+'</td><td>'+money(credit)+'</td><td>'+money(bal)+'</td><td></td></tr>';
+      return '<tr><td>'+esc(c.name||'')+'</td><td>'+esc(c.area||'')+'</td><td>'+esc(c.phone||c.cell||'')+'</td><td>'+money(debit)+'</td><td>'+money(credit)+'</td><td>'+money(bal)+'</td><td><button type="button" class="secondary" onclick="editCustomerDetails('+JSON.stringify(c.id)+')">Edit</button></td></tr>';
     }).join('')||'<tr><td colspan="7">No customers found</td></tr>';
     var h=document.querySelector('#customers table thead tr');if(h&&h.children.length===6){var th=document.createElement('th');th.textContent='Code';h.insertBefore(th,h.firstChild);}
     document.getElementById('customerDebitTotal').textContent=money(d);
