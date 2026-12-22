@@ -4363,13 +4363,13 @@ function printMonthlyBusinessReport(){
 
 /* AHT CASH BANK MODULE */
 function cbResolveAccount(x){
- const raw=String(x?.paymentMode||x?.paymentMethod||x?.paidThrough||x?.account||x?.bankName||x?.method||'').toLowerCase().replace(/[^a-z]/g,'');
- if(raw.includes('habib')||raw.includes('bankalhabib'))return 'Bank Al Habib';
- if(raw==='ubl'||raw.includes('unitedbank'))return 'UBL';
- if(raw.includes('faysal'))return 'Faysal Bank';
- if(raw.includes('easypaisa')||raw.includes('easypay'))return 'EasyPaisa';
- if(raw.includes('jazzcash')||raw.includes('jazz'))return 'JazzCash';
- if(raw.includes('cash'))return 'Cash in Hand';
+ const values=[x?.account,x?.bankName,x?.paymentMode,x?.paymentMethod,x?.paidThrough,x?.receivedIn,x?.method].map(v=>String(v||'').toLowerCase().replace(/[^a-z]/g,''));
+ if(values.some(v=>v.includes('habib')||v.includes('bankalhabib')))return 'Bank Al Habib';
+ if(values.some(v=>v==='ubl'||v.includes('unitedbank')))return 'UBL';
+ if(values.some(v=>v.includes('faysal')))return 'Faysal Bank';
+ if(values.some(v=>v.includes('easypaisa')||v.includes('easypay')))return 'EasyPaisa';
+ if(values.some(v=>v.includes('jazzcash')||v.includes('jazz')))return 'JazzCash';
+ if(values.some(v=>v.includes('cash')))return 'Cash in Hand';
  return 'Cash in Hand';
 }
 function cbAutoEntries(){
