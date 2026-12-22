@@ -1579,7 +1579,7 @@ function today(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()
 function esc(s){s=String(s??'');if(/^\d{4}-\d{2}-\d{2}$/.test(s))s=s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4);return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function nextNo(prefix,arr){return prefix+'-'+String(arr.length+1).padStart(5,'0')}
 function nextSeriesNo(prefix,arr){let max=0;(arr||[]).forEach(x=>{let m=String(x.no||'').match(/(\d+)\s*$/);if(m)max=Math.max(max,Number(m[1])||0)});return prefix+'-'+String(max+1).padStart(5,'0')}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');const target=document.getElementById(b.dataset.tab);target.classList.add('active');document.querySelectorAll('nav details[open]').forEach(d=>d.removeAttribute('open'));renderAll();setTimeout(()=>{if(target)target.scrollIntoView({behavior:'smooth',block:'start'});},80)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');const target=document.getElementById(b.dataset.tab);target.classList.add('active');if(b.dataset.tab==='loanTab')loanRender();document.querySelectorAll('nav details[open]').forEach(d=>d.removeAttribute('open'));renderAll();setTimeout(()=>{if(target)target.scrollIntoView({behavior:'smooth',block:'start'});},80)});
 function gotoTab(id){document.querySelector(`nav button[data-tab="${id}"]`).click()}
 function ahtUserManagementNotice(){if(window.ahtUMLoadUsers)window.ahtUMLoadUsers();}
 
@@ -4014,7 +4014,7 @@ width:100%!important;
      detailReports:'reports.datewise', reports:'reports.profit',
      businessReports:'reports.daily', orderBookingReports:'reports.bookingSupplier',
      expenses:'expenses.view', adjustment:'accounts.adjustment',
-     debitCredit:'accounts.debitCredit', dummyInvoiceTab:'sales.entry'
+     debitCredit:'accounts.debitCredit', loanTab:'accounts.debitCredit', dummyInvoiceTab:'sales.entry'
    };
    document.querySelectorAll('#nav [data-tab]').forEach(btn=>{
      const tab=btn.getAttribute('data-tab');
