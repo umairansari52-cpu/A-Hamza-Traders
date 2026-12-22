@@ -1154,7 +1154,7 @@ startProductAutocomplete();
 <label>Amount (Rs)</label>
 <input id="payAmount" type="number" min=".01" step=".01">
 </div>
-<div><label>Method</label><select id="payMethod"><option>Cash</option><option>Bank Transfer</option><option>Cheque</option><option>Online Transfer</option><option>EasyPaisa</option><option>JazzCash</option><option>Other</option></select></div>
+<div><label>Received In</label><select id="payReceivedIn" onchange="togglePayBankAccount()"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div><div id="payBankAccountWrap" style="display:none"><label>Bank / Wallet Account</label><select id="payBankAccount"><option>Bank Al Habib</option><option>UBL</option><option>Faysal Bank</option><option>EasyPaisa</option><option>JazzCash</option></select></div><div><label>Method</label><select id="payMethod"><option>Cash</option><option>Bank Transfer</option><option>Cheque</option><option>Online Transfer</option><option>EasyPaisa</option><option>JazzCash</option><option>Other</option></select></div>
 <div>
 <label>Note</label>
 <input id="payNote" placeholder="Cash received">
@@ -1923,6 +1923,7 @@ db.productEntries ||= [];db.productEntries.unshift({date:today(),name:p.name,uni
 if(!save())return;['prName','prCompany','prUnit','prPrice'].forEach(id=>document.getElementById(id).value='');document.getElementById('prStock').value=0;renderProducts();alert('Product / T.P. rate saved.');
 }
 function balance(c){return db.sales.filter(x=>String(x.customerId)===String(c.id)).reduce((a,x)=>a+x.due,0)-db.payments.filter(x=>String(x.customerId)===String(c.id)).reduce((a,x)=>a+x.amount,0)}
+function togglePayBankAccount(){const isBank=document.getElementById('payReceivedIn')?.value==='Bank';const wrap=document.getElementById('payBankAccountWrap');if(wrap)wrap.style.display=isBank?'block':'none';}
 function recordPayment(){
  const paySelect=document.getElementById('payCustomer');
  const ledgerSelect=document.getElementById('ledgerCustomer');
@@ -1934,13 +1935,16 @@ function recordPayment(){
  const customer=db.customers.find(x=>String(x.id)===String(id));
  if(!customer){alert('Selected customer nahi mila. Customer dobara select karein.');return;}
  db.payments ||= [];
+ const receivedIn=document.getElementById("payReceivedIn")?.value||"Cash";
+ const bankAccount=receivedIn==="Bank"?(document.getElementById("payBankAccount")?.value||"Bank Al Habib"):"Cash in Hand";
  const method=document.getElementById("payMethod")?.value||"Cash";
- db.payments.push({customerId:customer.id,date:date,amount:amount,method:method,note:note});
+ db.payments.push({customerId:customer.id,date:date,amount:amount,receivedIn:receivedIn,account:bankAccount,method:method,note:note});
  if(!save())return;
  if(paySelect)paySelect.value=String(customer.id);
  if(ledgerSelect)ledgerSelect.value=String(customer.id);
  document.getElementById('payAmount').value='';
  document.getElementById('payMethod').value='Cash';
+ document.getElementById('payReceivedIn').value='Cash';togglePayBankAccount();
  document.getElementById('payNote').value='';
  renderLedger();renderCustomerList();renderAllCustomerLedger();
  alert('Payment saved. Ledger mein Credit column mein show hogi.');
@@ -2010,7 +2014,7 @@ function getCustomerLedgerRows(id){
  return [
   ...invoiceRows(normalSales),
   ...invoiceRows(sampleSales),
-  ...db.payments.map((p,i)=>({p,i})).filter(x=>String(x.p.customerId)===String(id)).map(x=>({date:x.p.date,detail:(x.p.invoiceNo?'Payment against Invoice '+x.p.invoiceNo+' — ':'')+(x.p.note||'Payment received')+' | Method: '+(x.p.method||'Cash'),debit:0,credit:+x.p.amount||0,editIndex:x.i,no:x.p.invoiceNo||'-',invoiceAmount:0})),
+  ...db.payments.map((p,i)=>({p,i})).filter(x=>String(x.p.customerId)===String(id)).map(x=>({date:x.p.date,detail:(x.p.invoiceNo?'Payment against Invoice '+x.p.invoiceNo+' — ':'')+(x.p.note||'Payment received')+' | Received In: '+(x.p.receivedIn||'Cash')+' | Account: '+(x.p.account||'Cash in Hand')+' | Method: '+(x.p.method||'Cash'),debit:0,credit:+x.p.amount||0,editIndex:x.i,no:x.p.invoiceNo||'-',invoiceAmount:0})),
  ...(db.manualLedgerEntries||[]).filter(x=>String(x.customerId)===String(id)).map(x=>({date:x.date,detail:'MANUAL: '+(x.note||'Entry'),debit:x.type==='debit'?(+x.amount||0):0,credit:x.type==='credit'?(+x.amount||0):0,no:'-',invoiceAmount:0,manualEntryId:x.id})),
  ...(db.customerLedgerRemarks||[]).filter(x=>String(x.customerId)===String(id)).map(x=>({date:x.date,detail:'REMARK: '+x.remark,debit:0,credit:0,no:'-',invoiceAmount:0,isRemark:true}))
  ].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
