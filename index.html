@@ -772,7 +772,7 @@ startProductAutocomplete();
 <button data-tab="customers" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal" >Customers</button>
 <button data-tab="salesPurchaseReports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">📑 Sales & Purchase Reports</button><button data-tab="productDetails" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">💊 Products Details</button><button data-tab="detailReports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">📅 Date-wise Reports</button><button data-tab="companySales" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">🏢 Company Sales</button>
 <button data-tab="reports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal" >Profit Reports</button>
-<button data-tab="monthlyBusinessReport" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">📊 Monthly Business Report</button>
+
 <button data-tab="businessReports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal" >Daily Summary & Outstanding</button>
 <button data-tab="supplierLedger" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal" >🚚 Supplier Ledger</button>
   <button data-tab="expenses" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal" >💰 Expenses</button>
@@ -1189,30 +1189,6 @@ startProductAutocomplete();
 <section id="dummyInvoiceTab" class="tab"><div class="card"><h3>Dummy Invoice</h3><p class="muted">یہاں صرف ڈمی انوائس بنائیں اور پرنٹ کریں۔ اس سے سیلز، اسٹاک یا منافع تبدیل نہیں ہوگا۔</p><button type="button" class="primary" id="diOpen">＋ Dummy Invoice بنائیں</button></div></section>
 <section id="reports" class="tab"><div class="card"><h2>Profit Summary</h2><div class="grid"><div><label>From</label><input type="date" id="rFrom" onchange="renderReports()"></div><div><label>To</label><input type="date" id="rTo" onchange="renderReports()"></div></div><div class="grid" style="margin-top:12px"><div class="card"><div class="muted">Normal Profit</div><div class="metric good" id="rProfit">Rs 0</div></div><div class="card"><div class="muted">Sample Profit</div><div class="metric good" id="rSampleProfit">Rs 0</div></div><div class="card"><div class="muted">Expense Amount</div><div class="metric bad" id="rExpenses">Rs 0</div></div><div class="card"><div class="muted">Total Net Profit (Normal + Sample - Expenses)</div><div class="metric good" id="rTotalProfit">Rs 0</div></div></div><div class="card"><h3>Invoice-wise Profit Details</h3><div class="actions no-print"><button class="secondary" onclick="printInvoiceWiseProfit()">Profit Print Preview / PDF</button></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Sales (Net)</th><th>Invoice Expense</th><th>Purchase Net Amount</th><th>Profit</th></tr></thead><tbody id="profitInvoiceRows"></tbody><tfoot><tr><th colspan="3">Total</th><th id="prSalesTotal">0.00</th><th id="prInvoiceExpenseTotal">0.00</th><th id="prCostTotal">0.00</th><th id="prGrossTotal">0.00</th></tr></tfoot></table></div></div><div class="card"><h3>Sample Profit History</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Sample Invoice</th><th>Customer</th><th>Sales Amount</th><th>Invoice Expense</th><th>Purchase Cost</th><th>Sample Profit</th></tr></thead><tbody id="sampleProfitRows"></tbody><tfoot><tr><th colspan="3">Total</th><th id="sprSalesTotal">0.00</th><th id="sprInvoiceExpenseTotal">0.00</th><th id="sprCostTotal">0.00</th><th id="sprProfitTotal">0.00</th></tr></tfoot></table></div></div></div></section>
 
-<section id="monthlyBusinessReport" class="tab">
-<div class="card">
-<h2>📊 Monthly Business Report</h2>
-<div class="grid"><div><label>Month Select Karein</label><input type="month" id="mbrMonth" onchange="renderMonthlyBusinessReport()"></div></div>
-<div class="actions no-print"><button class="primary" onclick="renderMonthlyBusinessReport()">Show Report</button><button class="secondary" onclick="printMonthlyBusinessReport()">Print Preview / PDF</button></div>
-<p class="muted">Selected month ki sales, purchases, sample business, expenses, profit aur recoveries ka summary.</p>
-</div>
-<div class="grid" style="margin-top:10px">
-<div class="card"><div class="muted">Normal Sales</div><div class="metric" id="mbrNormalSales">Rs 0</div></div>
-<div class="card"><div class="muted">Normal Purchase</div><div class="metric" id="mbrNormalPurchase">Rs 0</div></div>
-<div class="card"><div class="muted">Sample Sales</div><div class="metric" id="mbrSampleSales">Rs 0</div></div>
-<div class="card"><div class="muted">Sample Purchase</div><div class="metric" id="mbrSamplePurchase">Rs 0</div></div>
-<div class="card"><div class="muted">Total Expenses</div><div class="metric bad" id="mbrExpenses">Rs 0</div></div>
-<div class="card"><div class="muted">Gross Profit (Normal + Sample)</div><div class="metric good" id="mbrGrossProfit">Rs 0</div></div>
-<div class="card"><div class="muted">Net Profit After Expenses</div><div class="metric good" id="mbrNetProfit">Rs 0</div></div>
-<div class="card"><div class="muted">Customer Recovery</div><div class="metric" id="mbrRecovery">Rs 0</div></div>
-<div class="card"><div class="muted">Supplier Payments</div><div class="metric" id="mbrSupplierPayments">Rs 0</div></div>
-<div class="card"><div class="muted">Current Customer Outstanding</div><div class="metric" id="mbrCustomerOutstanding">Rs 0</div></div>
-<div class="card"><div class="muted">Current Supplier Payable</div><div class="metric" id="mbrSupplierOutstanding">Rs 0</div></div>
-</div>
-<div class="card"><h3>Top 10 Selling Products</h3><div class="tablewrap"><table><thead><tr><th>S.No</th><th>Product</th><th>Quantity Sold</th><th>Sales Amount</th></tr></thead><tbody id="mbrTopProducts"></tbody></table></div></div>
-<div class="card"><h3>Monthly Details</h3><div class="tablewrap"><table><thead><tr><th>Category</th><th>Count</th><th>Total Amount</th></tr></thead><tbody id="mbrDetails"></tbody></table></div></div>
-</section>
-
 <section id="detailReports" class="tab">
 <div class="card"><h2>Date-wise Reports</h2>
 <div class="grid">
@@ -1622,46 +1598,7 @@ function render(){
  var normalProfit=sumDocs(normalSales,function(x){return netSaleAmount(x)-netSaleCost(x)}),sampleProfit=sumDocs(samples,function(x){return netSaleAmount(x)-netSaleCost(x)}),expenseTotal=sumDocs(expenses,function(x){return x.amount}),grossProfit=normalProfit+sampleProfit,netProfit=grossProfit-expenseTotal;
  var recovery=sumDocs(payments,function(x){return x.amount}),supplierPaid=sumDocs(supplierPayments,function(x){return x.amount});
  var customerOutstanding=sumDocs(db.customers||[],function(c){return Math.max(0,balance(c))});
- var supplierNames=[...(db.suppliers||[]).map(function(x){return x.name}),...(db.purchases||[]).map(function(x){return x.supplier}),...(db.supplierPayments||[]).map(function(x){return x.supplier})].filter(Boolean);
- var supplierOutstanding=sumDocs([...new Set(supplierNames.map(function(n){return String(n).trim()}))],function(n){return Math.max(0,supplierBalance(n))});
- var values={mbrNormalSales:normalSalesAmount,mbrNormalPurchase:normalPurchaseAmount,mbrSampleSales:sampleSalesAmount,mbrSamplePurchase:samplePurchaseAmount,mbrExpenses:expenseTotal,mbrGrossProfit:grossProfit,mbrNetProfit:netProfit,mbrRecovery:recovery,mbrSupplierPayments:supplierPaid,mbrCustomerOutstanding:customerOutstanding,mbrSupplierOutstanding:supplierOutstanding};
- Object.keys(values).forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='Rs '+money(values[id])});
- var products={};sales.forEach(function(inv){(inv.items||[]).forEach(function(it){var name=String(it.name||'').trim();if(!name)return;var row=products[name]||(products[name]={qty:0,amount:0});row.qty+=Number(it.qty)||0;row.amount+=Number.isFinite(Number(it.net))?Number(it.net):(Number(it.qty)||0)*(Number(it.rate)||0)*(1-(Number(it.discount)||0)/100)})});
- var top=Object.keys(products).map(function(name){return {name:name,qty:products[name].qty,amount:products[name].amount}}).sort(function(a,b){return b.qty-a.qty}).slice(0,10);
- document.getElementById('mbrTopProducts').innerHTML=top.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+money(x.qty)+'</td><td>'+money(x.amount)+'</td></tr>'}).join('')||'<tr><td colspan="4">Is month mein sales record nahi mila.</td></tr>';
- var details=[['Normal Sales',normalSales.length,normalSalesAmount],['Normal Purchase',normalPurchases.length,normalPurchaseAmount],['Sample Sales',samples.length,sampleSalesAmount],['Sample Purchase',samplePurchases.length,samplePurchaseAmount],['Expenses',expenses.length,expenseTotal],['Customer Recovery',payments.length,recovery],['Supplier Payments',supplierPayments.length,supplierPaid]];
- document.getElementById('mbrDetails').innerHTML=details.map(function(x){return '<tr><td>'+x[0]+'</td><td>'+x[1]+'</td><td>'+money(x[2])+'</td></tr>'}).join('');
- window._ahtMonthlyReport={month:input.value,from:from,to:to,values:values,details:details,top:top};
-}
-window.renderMonthlyBusinessReport=render;
-window.printMonthlyBusinessReport=function(){
- render();var r=window._ahtMonthlyReport;if(!r)return;
- var labels={mbrNormalSales:'Normal Sales',mbrNormalPurchase:'Normal Purchase',mbrSampleSales:'Sample Sales',mbrSamplePurchase:'Sample Purchase',mbrExpenses:'Total Expenses',mbrGrossProfit:'Gross Profit',mbrNetProfit:'Net Profit After Expenses',mbrRecovery:'Customer Recovery',mbrSupplierPayments:'Supplier Payments',mbrCustomerOutstanding:'Current Customer Outstanding',mbrSupplierOutstanding:'Current Supplier Payable'};
- var rows=Object.keys(labels).map(function(k){return '<tr><th>'+labels[k]+'</th><td style="text-align:right">Rs '+money(r.values[k])+'</td></tr>'}).join('');
- var top='<table><thead><tr><th>S.No</th><th>Product</th><th>Qty Sold</th><th>Sales Amount</th></tr></thead><tbody>'+r.top.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+money(x.qty)+'</td><td>'+money(x.amount)+'</td></tr>'}).join('')+'</tbody></table>';
- showPrintPreview('Monthly Business Report — '+r.month,'<p><b>Period:</b> '+r.from+' to '+r.to+'</p><table>'+rows+'</table><h3>Top 10 Selling Products</h3>'+top);
-};
-document.addEventListener('click',function(e){var b=e.target.closest('button[data-tab="monthlyBusinessReport"]');if(b)setTimeout(render,0)});
-document.addEventListener('DOMContentLoaded',function(){var input=document.getElementById('mbrMonth');if(input&&!input.value){var d=new Date();input.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}});
-})();
-</script>
-</body></html>';
- w.document.open();w.document.write(h);w.document.close();
-}
-function printThermalReport(title,content){
- const safe=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- const date=new Date().toLocaleDateString('en-GB');
- const time=new Date().toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit',hour12:true});
- const w=window.open('','_blank');if(!w){alert('Thermal Print ke liye popup allow karein.');return;}
- const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safe(title)+'</title><style>@page{size:80mm auto;margin:3mm}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;font-family:Arial,sans-serif;color:#000}body{padding:10px}h1{font-size:18px;text-align:center;margin:0 0 5px}h2{font-size:14px;text-align:center;margin:4px 0 8px}.report-meta{font-size:10px;border-bottom:1px dashed #000;padding-bottom:5px;margin-bottom:6px}table{width:100%!important;max-width:100%!important;border-collapse:collapse!important;table-layout:auto!important;font-size:9px!important;margin:5px 0!important}th,td{border:1px solid #555!important;padding:3px 2px!important;font-size:9px!important;white-space:normal!important;overflow-wrap:anywhere!important;color:#000!important}th{font-weight:bold}*{max-width:100%}@media screen{html,body{width:100vw!important;min-height:100vh}body{padding:12px!important}h1{font-size:22px}h2{font-size:18px}table,th,td{font-size:12px!important}th,td{padding:6px 3px!important}}@media print{@page{size:80mm auto;margin:3mm}html,body{width:74mm!important;max-width:74mm!important;padding:0!important}body{font-size:9px!important}h1{font-size:14px}h2{font-size:11px}table,th,td{font-size:7px!important}th,td{padding:2px 1px!important}}</style></head><body><h1>A.HAMZA TRADERS</h1><h2>'+safe(title)+'</h2><div class="report-meta">Date: '+safe(date)+' &nbsp; Print Time: '+safe(time)+'</div>'+content+'<script>window.onload=function(){setTimeout(function(){window.print()},250)};<\\/script></body></html>';
- w.document.open();w.document.write(html);w.document.close();
-}
-function openPrintPage(title,content){showPrintPreview(title,content)}
-
-function saveDebitCreditOpening(){
-if(db.debitCreditOpening!==0){alert('Opening Balance pehle save ho chuka hai.');return}
-let v=Number(document.getElementById('dcOpening').value);
-if(!Number.isFinite(v)||v<0){alert('Opening Balance enter karein.');return}
+ var supplierNames=[...(db.suppliers||[]).map(functior.isFinite(v)||v<0){alert('Opening Balance enter karein.');return}
 db.debitCreditOpening=v;
 if(save()){document.getElementById('dcOpening').readOnly=true;alert('Opening Balance saved successfully.');}
   }
