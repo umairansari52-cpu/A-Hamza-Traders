@@ -1822,13 +1822,15 @@ function editSupplierInvoicePaid(index,expectedSupplier){
 function editSupplierPayment(index){
  const p=db.supplierPayments[index];if(!p)return;
  const date=prompt('Payment date (YYYY-MM-DD)',p.date||'');if(date===null)return;
- const amount=prompt('Payment amount',p.amount);if(amount===null)return;
+ const amount=+prompt('Payment amount',p.amount);if(!Number.isFinite(amount)||amount<=0){alert('Valid amount enter karein');return;}
  const note=prompt('Payment note',p.note||'');if(note===null)return;
  const method=prompt('Payment method',p.method||'Cash');if(method===null)return;
- const paidThrough=prompt('Paid Through: Cash or Bank',p.paidThrough||'Cash');if(paidThrough===null)return;
- let account=p.account||'Cash in Hand';if(paidThrough.toLowerCase()==='bank'){account=prompt('Bank / Wallet Account (Bank Al Habib, UBL, Faysal Bank, EasyPaisa, JazzCash)',account==='Cash in Hand'?'Bank Al Habib':account);if(account===null)return;}
- if(!(+amount>0)){alert('Valid amount enter karein');return}
- p.date=date;p.amount=+amount;p.method=method;p.paidThrough=paidThrough.toLowerCase()==='bank'?'Bank':'Cash';p.account=p.paidThrough==='Bank'?account:'Cash in Hand';p.note=note;if(save())renderSupplierLedger();
+ const through=prompt('Paid Through: 1 = Cash, 2 = Bank',p.paidThrough==='Bank'?'2':'1');if(through===null)return;
+ if(!['1','2'].includes(through.trim())){alert('1 ya 2 select karein');return;}
+ const paidThrough=through.trim()==='2'?'Bank':'Cash';let account='Cash in Hand';
+ if(paidThrough==='Bank'){const choices=['Bank Al Habib','UBL','Faysal Bank','EasyPaisa','JazzCash'];const current=choices.indexOf(p.account);const pick=prompt('Bank / Wallet Account:\n1. Bank Al Habib\n2. UBL\n3. Faysal Bank\n4. EasyPaisa\n5. JazzCash',String(current>=0?current+1:1));if(pick===null)return;if(!/^[1-5]$/.test(pick.trim())){alert('1 se 5 tak account select karein');return;}account=choices[Number(pick)-1];}
+ p.date=date;p.amount=amount;p.method=method;p.paidThrough=paidThrough;p.account=account;p.note=note;
+ if(save()){renderSupplierLedger();renderAllSupplierLedger();alert('Supplier payment update ho gayi.');}
 }
 function deleteSupplierPayment(index){
  if(!db.supplierPayments[index])return;
@@ -1953,20 +1955,17 @@ function recordPayment(){
  alert('Payment saved. Ledger mein Credit column mein show hogi.');
 }
 function editCustomerPayment(i){
- let p=db.payments[i];
- if(!p)return;
- let date=prompt('Payment date (YYYY-MM-DD)',p.date);
- if(date===null)return;
- let amount=+prompt('Received amount',p.amount);
- if(!Number.isFinite(amount)||amount<=0)return;
- let note=prompt('Payment note',p.note||'');
- if(note===null)return;
+ let p=db.payments[i];if(!p)return;
+ let date=prompt('Payment date (YYYY-MM-DD)',p.date||'');if(date===null)return;
+ let amount=+prompt('Received amount',p.amount);if(!Number.isFinite(amount)||amount<=0){alert('Valid amount enter karein');return;}
+ let note=prompt('Payment note',p.note||'');if(note===null)return;
  let method=prompt('Payment method',p.method||'Cash');if(method===null)return;
- p.date=date;
- p.amount=amount;
- p.method=method;
- p.note=note;
- if(save()){renderLedger();renderCustomerList();}
+ const through=prompt('Received In: 1 = Cash, 2 = Bank',p.receivedIn==='Bank'?'2':'1');if(through===null)return;
+ if(!['1','2'].includes(through.trim())){alert('1 ya 2 select karein');return;}
+ let receivedIn=through.trim()==='2'?'Bank':'Cash',account='Cash in Hand';
+ if(receivedIn==='Bank'){const choices=['Bank Al Habib','UBL','Faysal Bank','EasyPaisa','JazzCash'];const current=choices.indexOf(p.account);const pick=prompt('Bank / Wallet Account:\n1. Bank Al Habib\n2. UBL\n3. Faysal Bank\n4. EasyPaisa\n5. JazzCash',String(current>=0?current+1:1));if(pick===null)return;if(!/^[1-5]$/.test(pick.trim())){alert('1 se 5 tak account select karein');return;}account=choices[Number(pick)-1];}
+ p.date=date;p.amount=amount;p.note=note;p.method=method;p.receivedIn=receivedIn;p.account=account;
+ if(save()){renderLedger();renderCustomerList();renderAllCustomerLedger();alert('Customer payment update ho gayi.');}
 }
 function saveManualLedgerEntry(){
  const name=document.getElementById('manualLedgerName').value.trim();
