@@ -1154,7 +1154,7 @@ startProductAutocomplete();
 <label>Amount (Rs)</label>
 <input id="payAmount" type="number" min=".01" step=".01">
 </div>
-<div><label>Received In</label><select id="payReceivedIn" onchange="togglePayBankAccount()"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div><div id="payBankAccountWrap" style="display:none"><label>Bank / Wallet Account</label><select id="payBankAccount"><option>Bank Al Habib</option><option>UBL</option><option>Faysal Bank</option><option>EasyPaisa</option><option>JazzCash</option></select></div><div><label>Method</label><select id="payMethod"><option>Cash</option><option>Bank Transfer</option><option>Cheque</option><option>Online Transfer</option><option>EasyPaisa</option><option>JazzCash</option><option>Other</option></select></div>
+<div><label>Received In</label><select id="payReceivedIn" onchange="togglePayBankAccount()"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div><div id="payBankAccountWrap" style="display:none"><label>Bank / Wallet Account</label><select id="payBankAccount"><option>Bank Amount</option></select></div><div><label>Method</label><select id="payMethod"><option>Cash</option><option>Bank Transfer</option><option>Cheque</option><option>Online Transfer</option><option>EasyPaisa</option><option>JazzCash</option><option>Other</option></select></div>
 <div>
 <label>Note</label>
 <input id="payNote" placeholder="Cash received">
@@ -1171,7 +1171,7 @@ startProductAutocomplete();
 <div class="card" id="ahtSupplierStatementCard" style="display:none"><h3>Combined Supplier Purchase / Statement</h3><p class="muted">Customer Combined Statement کی طرح منتخب Purchase Invoices اور Supplier Payments ایک ہی پرنٹ شیٹ پر جمع کریں۔</p>
 <div class="grid"><div><label>Supplier</label><select id="asiSupplier" onchange="ahtASIRefresh()"><option value="">Supplier منتخب کریں</option></select></div><div><label>Product Search</label><input id="asiProduct" placeholder="پروڈکٹ کا نام لکھیں" oninput="ahtASIRefresh()"></div><div><label>Date From</label><input type="date" id="asiFrom" onchange="ahtASIRefresh()"></div><div><label>Date To</label><input type="date" id="asiTo" onchange="ahtASIRefresh()"></div></div>
 <div class="actions no-print"><button type="button" class="secondary" onclick="ahtASISelectAll(true)">Select All</button><button type="button" class="secondary" onclick="ahtASISelectAll(false)">Clear Selection</button><button type="button" class="primary" onclick="ahtASIPrint()">Combined Print Preview</button></div>
-<div id="asiInvoiceList" class="tablewrap"></div><h3 style="margin-top:12px">Supplier Payment Detail — منتخب ادائیگیاں</h3><div id="asiPaymentList" class="tablewrap"></div></div><div class="card"><h3>Record Supplier Payment</h3><div class="grid"><div><label>Supplier</label><input id="spName" list="supplierList" placeholder="Supplier name"><datalist id="supplierList"></datalist></div><div><label>Date</label><input id="spDate" type="date"></div><div><label>Amount (Rs)</label><input id="spAmount" type="number" min=".01" step=".01"></div><div><label>Paid Through</label><select id="spPaidThrough" onchange="toggleSupplierBankAccount()"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div><div id="spBankAccountWrap" style="display:none"><label>Bank / Wallet Account</label><select id="spBankAccount"><option>Bank Al Habib</option><option>UBL</option><option>Faysal Bank</option><option>EasyPaisa</option><option>JazzCash</option></select></div><div><label>Method</label><select id="spMethod"><option>Cash</option><option>Bank Transfer</option><option>Cheque</option><option>Online Transfer</option><option>EasyPaisa</option><option>JazzCash</option><option>Other</option></select></div><div><label>Note</label><input id="spNote" placeholder="Payment note"></div></div><div class="actions"><button class="primary" onclick="recordSupplierPayment()">Save Supplier Payment</button></div></div><div class="card">
+<div id="asiInvoiceList" class="tablewrap"></div><h3 style="margin-top:12px">Supplier Payment Detail — منتخب ادائیگیاں</h3><div id="asiPaymentList" class="tablewrap"></div></div><div class="card"><h3>Record Supplier Payment</h3><div class="grid"><div><label>Supplier</label><input id="spName" list="supplierList" placeholder="Supplier name"><datalist id="supplierList"></datalist></div><div><label>Date</label><input id="spDate" type="date"></div><div><label>Amount (Rs)</label><input id="spAmount" type="number" min=".01" step=".01"></div><div><label>Paid Through</label><select id="spPaidThrough" onchange="toggleSupplierBankAccount()"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div><div id="spBankAccountWrap" style="display:none"><label>Bank / Wallet Account</label><select id="spBankAccount"><option>Bank Amount</option></select></div><div><label>Method</label><select id="spMethod"><option>Cash</option><option>Bank Transfer</option><option>Cheque</option><option>Online Transfer</option><option>EasyPaisa</option><option>JazzCash</option><option>Other</option></select></div><div><label>Note</label><input id="spNote" placeholder="Payment note"></div></div><div class="actions"><button class="primary" onclick="recordSupplierPayment()">Save Supplier Payment</button></div></div><div class="card">
 
                              </div></section>
 
@@ -4411,21 +4411,17 @@ function printMonthlyBusinessReport(){
 /* AHT CASH BANK MODULE */
 function cbResolveAccount(x){
  const values=[x?.account,x?.bankName,x?.paymentMode,x?.paymentMethod,x?.paidThrough,x?.receivedIn,x?.method].map(v=>String(v||'').toLowerCase().replace(/[^a-z]/g,''));
- if(values.some(v=>v.includes('habib')||v.includes('bankalhabib')))return 'Bank Al Habib';
- if(values.some(v=>v==='ubl'||v.includes('unitedbank')))return 'UBL';
- if(values.some(v=>v.includes('faysal')))return 'Faysal Bank';
- if(values.some(v=>v.includes('easypaisa')||v.includes('easypay')))return 'EasyPaisa';
- if(values.some(v=>v.includes('jazzcash')||v.includes('jazz')))return 'JazzCash';
- if(values.some(v=>v.includes('cash')))return 'Cash in Hand';
+ if(values.some(v=>v.includes('cash')&&!v.includes('cashinhand')?false:v.includes('cashinhand')))return 'Cash in Hand';
+ if(values.some(v=>v.includes('bank')||v.includes('habib')||v==='ubl'||v.includes('faysal')||v.includes('easypaisa')||v.includes('easypay')||v.includes('jazzcash')||v.includes('jazz')))return 'Bank Amount';
  return 'Cash in Hand';
 }
 function cbAutoEntries(){
  const out=[];
- (db.sales||[]).forEach(x=>{const n=+x.paid||0;if(n>0)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Customer invoice received - '+(x.no||x.customer||'Sales'),type:'received',amount:n,remarks:'Automatic from sales invoice',_auto:true});});
- (db.payments||[]).forEach(x=>{const n=+x.amount||0;if(n>0){const c=(db.customers||[]).find(v=>String(v.id)===String(x.customerId));out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Customer recovery - '+(c?.name||'Customer'),type:'received',amount:n,remarks:x.note||'Automatic from customer ledger',_auto:true});}});
- (db.purchases||[]).forEach(x=>{const n=+x.paid||0;if(n>0)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Supplier invoice payment - '+(x.no||x.supplier||'Purchase'),type:'paid',amount:n,remarks:'Automatic from purchase invoice',_auto:true});});
- (db.supplierPayments||[]).forEach(x=>{const n=+x.amount||0;if(n>0)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Supplier payment - '+(x.supplier||'Supplier'),type:'paid',amount:n,remarks:x.note||'Automatic from supplier ledger',_auto:true});});
- (db.expenses||[]).forEach(x=>{const n=+x.amount||0;if(n>0)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Expense - '+(x.category||x.description||'Expense'),type:'paid',amount:n,remarks:x.description||'Automatic from expense entry',_auto:true});});
+ (db.sales||[]).forEach(x=>{const n=+x.paid||0;if(n>0&&!x._cbIgnoreBankHistory)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Customer invoice received - '+(x.no||x.customer||'Sales'),type:'received',amount:n,remarks:'Automatic from sales invoice',_auto:true});});
+ (db.payments||[]).forEach(x=>{const n=+x.amount||0;if(n>0&&!x._cbIgnoreBankHistory){const c=(db.customers||[]).find(v=>String(v.id)===String(x.customerId));out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Customer recovery - '+(c?.name||'Customer'),type:'received',amount:n,remarks:x.note||'Automatic from customer ledger',_auto:true});}});
+ (db.purchases||[]).forEach(x=>{const n=+x.paid||0;if(n>0&&!x._cbIgnoreBankHistory)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Supplier invoice payment - '+(x.no||x.supplier||'Purchase'),type:'paid',amount:n,remarks:'Automatic from purchase invoice',_auto:true});});
+ (db.supplierPayments||[]).forEach(x=>{const n=+x.amount||0;if(n>0&&!x._cbIgnoreBankHistory)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Supplier payment - '+(x.supplier||'Supplier'),type:'paid',amount:n,remarks:x.note||'Automatic from supplier ledger',_auto:true});});
+ (db.expenses||[]).forEach(x=>{const n=+x.amount||0;if(n>0&&!x._cbIgnoreBankHistory)out.push({date:x.date||today(),account:cbResolveAccount(x),description:'Expense - '+(x.category||x.description||'Expense'),type:'paid',amount:n,remarks:x.description||'Automatic from expense entry',_auto:true});});
  return out;
 }
 function loanEnsure(){db.loans=db.loans||[];db.loans.forEach(x=>x.repayments=x.repayments||[]);}
@@ -4441,8 +4437,14 @@ function loanPrint(){loanEnsure();let rows=db.loans.map(x=>'<tr><td>'+esc(x.date
 function cbInit(){
  loanEnsure();var ld=document.getElementById('loanDate');if(ld&&!ld.value)ld.value=today();var lrd=document.getElementById('loanRepayDate');if(lrd&&!lrd.value)lrd.value=today();loanRender();
  db.cashBankAccounts=db.cashBankAccounts||[];db.cashBankEntries=db.cashBankEntries||[];
- const defaults=[{name:'Cash in Hand',type:'Cash'},{name:'Bank Al Habib',type:'Bank'},{name:'UBL',type:'Bank'},{name:'Faysal Bank',type:'Bank'},{name:'EasyPaisa',type:'Bank'},{name:'JazzCash',type:'Bank'}];
- defaults.forEach(d=>{if(!db.cashBankAccounts.some(a=>(a.name||'').toLowerCase()===d.name.toLowerCase()))db.cashBankAccounts.push({...d,opening:0});});
+ if(!db.cbBankHistoryResetV1){
+  [...(db.sales||[]),...(db.purchases||[]),...(db.payments||[]),...(db.supplierPayments||[]),...(db.expenses||[])].forEach(x=>x._cbIgnoreBankHistory=true);
+  db.cashBankEntries=[];
+  db.cbBankHistoryResetV1=true;
+ }
+ const cash=(db.cashBankAccounts||[]).find(a=>(a.name||'').toLowerCase()==='cash in hand');
+ const bank=(db.cashBankAccounts||[]).find(a=>(a.name||'').toLowerCase()==='bank amount');
+ db.cashBankAccounts=[{name:'Cash in Hand',type:'Cash',opening:cash?(+cash.opening||0):0},{name:'Bank Amount',type:'Bank',opening:bank?(+bank.opening||0):0}];
  save();var d=document.getElementById('cbDate');if(d&&!d.value)d.value=today();cbRender();
 }
 function cbAccountBalance(name){var a=(db.cashBankAccounts||[]).find(x=>x.name===name);var bal=a?(+a.opening||0):0;[...(db.cashBankEntries||[]),...cbAutoEntries()].filter(x=>x.account===name).forEach(x=>{bal+=(x.type==='received'?1:-1)*(+x.amount||0)});return bal;}
