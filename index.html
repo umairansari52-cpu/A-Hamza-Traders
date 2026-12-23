@@ -782,7 +782,7 @@ startProductAutocomplete();
   <button data-tab="orderBookingReports" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">📦 Booking Supplier Detail</button><button data-tab="debitCredit" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal" >📒 Debit & Credit</button>
 <button data-tab="dummyInvoiceTab" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">🧾 Dummy Invoice</button>
 <button data-tab="userManagement" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">👤 User Management</button>
-</div></details>
+<button data-tab="totalPaymentTab" style="height:34px;min-height:34px;padding:3px 4px;font-size:11px;line-height:1.1;white-space:normal">💰 Total Payment</button></div></details>
 </div>
 <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px">
 <button data-tab="dashboard">🏠<br>Dashboard</button>
@@ -1189,6 +1189,8 @@ startProductAutocomplete();
 </div></section>
 
 <section id="dummyInvoiceTab" class="tab"><div class="card"><h3>Dummy Invoice</h3><p class="muted">یہاں صرف ڈمی انوائس بنائیں اور پرنٹ کریں۔ اس سے سیلز، اسٹاک یا منافع تبدیل نہیں ہوگا۔</p><button type="button" class="primary" id="diOpen">＋ Dummy Invoice بنائیں</button></div></section>
+<section id="totalPaymentTab" class="tab"><div class="card"><h2>💰 Total Remaining Payment</h2><p class="muted">Customer, Supplier aur Adjustment ki baqi amount automatically show hogi. Ye all-time balances hain.</p><div class="grid"><div class="card"><div class="muted">Customer Remaining (Receivable)</div><div class="metric good" id="tpCustomerRemaining">Rs 0.00</div></div><div class="card"><div class="muted">Supplier Remaining (Payable)</div><div class="metric bad" id="tpSupplierRemaining">Rs 0.00</div></div><div class="card"><div class="muted">Adjustment Remaining</div><div class="metric" id="tpAdjustmentRemaining">Rs 0.00</div></div><div class="card"><div class="muted">Grand Total Remaining</div><div class="metric" id="tpGrandRemaining">Rs 0.00</div></div></div><div class="actions no-print"><button class="primary" type="button" onclick="renderTotalPayment()">Refresh Total</button><button class="secondary" type="button" onclick="printTotalPayment()">Print Preview</button></div><div class="tablewrap"><table><thead><tr><th>Detail</th><th>Remaining Amount (Rs)</th></tr></thead><tbody id="tpRemainingRows"></tbody><tfoot><tr><th>Grand Total</th><th id="tpGrandTable">0.00</th></tr></tfoot></table></div></div></section>
+
 <section id="reports" class="tab"><div class="card"><h2>Profit Summary</h2><div class="grid"><div><label>From</label><input type="date" id="rFrom" onchange="renderReports()"></div><div><label>To</label><input type="date" id="rTo" onchange="renderReports()"></div></div><div class="grid" style="margin-top:12px"><div class="card"><div class="muted">Normal Profit</div><div class="metric good" id="rProfit">Rs 0</div></div><div class="card"><div class="muted">Sample Profit</div><div class="metric good" id="rSampleProfit">Rs 0</div></div><div class="card"><div class="muted">Expense Amount</div><div class="metric bad" id="rExpenses">Rs 0</div></div><div class="card"><div class="muted">Total Net Profit (Normal + Sample - Expenses)</div><div class="metric good" id="rTotalProfit">Rs 0</div></div></div><div class="card"><h3>Invoice-wise Profit Details</h3><div class="actions no-print"><button class="secondary" onclick="printInvoiceWiseProfit()">Profit Print Preview / PDF</button></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Sales (Net)</th><th>Invoice Expense</th><th>Purchase Net Amount</th><th>Profit</th></tr></thead><tbody id="profitInvoiceRows"></tbody><tfoot><tr><th colspan="3">Total</th><th id="prSalesTotal">0.00</th><th id="prInvoiceExpenseTotal">0.00</th><th id="prCostTotal">0.00</th><th id="prGrossTotal">0.00</th></tr></tfoot></table></div></div><div class="card"><h3>Sample Profit History</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Sample Invoice</th><th>Customer</th><th>Sales Amount</th><th>Invoice Expense</th><th>Purchase Cost</th><th>Sample Profit</th></tr></thead><tbody id="sampleProfitRows"></tbody><tfoot><tr><th colspan="3">Total</th><th id="sprSalesTotal">0.00</th><th id="sprInvoiceExpenseTotal">0.00</th><th id="sprCostTotal">0.00</th><th id="sprProfitTotal">0.00</th></tr></tfoot></table></div></div></div></section>
 <section id="monthlyReportTab" class="tab"><div class="card" id="monthlyBusinessReport"><h2>Sales Report</h2><div class="grid"><div><label>Report Type</label><select id="mbrPeriod" onchange="renderMonthlyBusinessReport()"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option><option value="yearly">Yearly</option></select></div><div><label>Select Date</label><input type="date" id="mbrDate" onchange="renderMonthlyBusinessReport()"></div></div><div class="grid" style="margin-top:10px"><div class="card"><div class="muted">Normal Sales</div><div class="metric" id="mbrNormalSales">Rs 0.00</div></div><div class="card"><div class="muted">Sample Sales</div><div class="metric" id="mbrSampleSales">Rs 0.00</div></div><div class="card"><div class="muted">Normal Purchase</div><div class="metric" id="mbrNormalPurchase">Rs 0.00</div></div><div class="card"><div class="muted">Sample Purchase</div><div class="metric" id="mbrSamplePurchase">Rs 0.00</div></div><div class="card"><div class="muted">Total Expenses</div><div class="metric bad" id="mbrExpenses">Rs 0.00</div></div><div class="card"><div class="muted">Gross Profit</div><div class="metric good" id="mbrGrossProfit">Rs 0.00</div></div><div class="card"><div class="muted">Net Profit</div><div class="metric good" id="mbrNetProfit">Rs 0.00</div></div><div class="card"><div class="muted">Customer Recovery</div><div class="metric" id="mbrRecovery">Rs 0.00</div></div><div class="card"><div class="muted">Supplier Payments</div><div class="metric" id="mbrSupplierPayments">Rs 0.00</div></div></div><div class="card"><h3>Top 10 Selling Products</h3><div class="tablewrap"><table><thead><tr><th>S.No</th><th>Product</th><th>Sold Qty</th><th>Sales Amount</th></tr></thead><tbody id="mbrTopProducts"></tbody></table></div></div><div class="card"><h3>Current Balance Snapshot</h3><div class="grid"><div><b>Customer Outstanding</b><div class="metric" id="mbrCustomerOutstanding">Rs 0.00</div></div><div><b>Supplier Payable</b><div class="metric" id="mbrSupplierPayable">Rs 0.00</div></div></div><p class="muted">Outstanding aur payable current balance hain; ye month-end historical balances nahi hain.</p></div><div class="actions no-print"><button class="primary" onclick="printMonthlyBusinessReport()">Sales Report Print Preview / PDF</button></div></div></section>
 
@@ -2690,6 +2692,33 @@ function getSalePurchaseNet(x){
   else if(it.costRate!=null&&Number.isFinite(+it.costRate)) unit=Math.max(0,+it.costRate||0);
   return sum+qty*unit;
  },0);
+}
+function renderTotalPayment(){
+ const customers=[...(db.customers||[]),...(db.manualLedgerCustomers||[])];
+ const customerTotal=customers.reduce((sum,c)=>{
+  const tx=getCustomerLedgerRows(c.id);
+  return sum+tx.reduce((a,x)=>a+(+x.debit||0)-(+x.credit||0),0);
+ },0);
+ const supplierNames=[...(db.suppliers||[]).map(x=>x.name),...(db.purchases||[]).map(x=>x.supplier),...(db.supplierPayments||[]).map(x=>x.supplier)].filter(Boolean);
+ const uniqueSuppliers=[...new Map(supplierNames.map(n=>[supplierKey(n),n])).values()];
+ const supplierTotal=uniqueSuppliers.reduce((sum,n)=>sum+supplierBalance(n),0);
+ const adjustmentTotal=(db.adjustments||[]).reduce((sum,x)=>{
+  const received=(x.payments||[]).length?(x.payments||[]).reduce((a,p)=>a+(+p.amount||0),0):(+x.received||0);
+  return sum+(+x.discount||0)-received;
+ },0);
+ const grand=customerTotal+supplierTotal+adjustmentTotal;
+ document.getElementById('tpCustomerRemaining').textContent='Rs '+money(customerTotal);
+ document.getElementById('tpSupplierRemaining').textContent='Rs '+money(supplierTotal);
+ document.getElementById('tpAdjustmentRemaining').textContent='Rs '+money(adjustmentTotal);
+ document.getElementById('tpGrandRemaining').textContent='Rs '+money(grand);
+ document.getElementById('tpRemainingRows').innerHTML='<tr><td>Customer Remaining (Receivable)</td><td>'+money(customerTotal)+'</td></tr><tr><td>Supplier Remaining (Payable)</td><td>'+money(supplierTotal)+'</td></tr><tr><td>Adjustment Remaining</td><td>'+money(adjustmentTotal)+'</td></tr>';
+ document.getElementById('tpGrandTable').textContent=money(grand);
+}
+function printTotalPayment(){
+ renderTotalPayment();
+ const rows=document.getElementById('tpRemainingRows').innerHTML;
+ const total=document.getElementById('tpGrandTable').textContent;
+ showPrintPreview('Total Remaining Payment','<h2 style="text-align:center">A.Hamza Traders</h2><h3>Total Remaining Payment</h3><table border="1" cellpadding="7" cellspacing="0" style="width:100%;border-collapse:collapse"><thead><tr><th>Detail</th><th>Remaining Amount (Rs)</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+total+'</th></tr></tfoot></table>');
 }
 function renderReports(){
  let from=document.getElementById('rFrom').value||'0000',to=document.getElementById('rTo').value||'9999';
