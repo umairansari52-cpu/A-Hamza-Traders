@@ -3005,7 +3005,7 @@ if(part>0){x.payments.push({date,description:note||'Payment Received',method,cus
 }
 if(left>0.000001){alert('Payment poori tarah allocate nahi hui; save cancel kar di gayi.');return}
 db.adjustmentCustomerPayments=db.adjustmentCustomerPayments||[];db.adjustmentCustomerPayments.push({id:customerPaymentId,customer,date,description:note||'Payment Received',method,account:/cash/i.test(method)?'Cash in Hand':'Bank Amount',amount});
-if(save()){renderAdjustmentHistory();alert('Payment Adjustment account mein successfully save ho gayi.');}
+if(save()){renderAdjustmentHistory();if(typeof cbRender==='function')cbRender();alert('Payment Adjustment account mein successfully save ho gayi. Cash & Bank Statement update ho gaya.');}
 }
 function editAdjustmentReceivedPayment(adjustmentId,paymentIndex){
 let x=(db.adjustments||[]).find(a=>String(a.id)===String(adjustmentId));
