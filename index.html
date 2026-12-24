@@ -1433,7 +1433,7 @@ startProductAutocomplete();
 <div class="card"><h2>Bank Amount Management</h2>
 <div class="grid">
 <div><label>Account Name</label><input id="cbAccountName" placeholder="e.g. Cash in Hand / HBL Bank"></div>
-<div><label>Account Type</label><select id="cbAccountType"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div>
+<div><label>Account Type</label><select id="cbAccountType" onchange="cbRender()"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></div>
 <div><label>Opening Balance (Rs)</label><input id="cbOpening" type="number" step="0.01" value="0"></div>
 </div><div class="actions"><button class="primary" onclick="cbSaveAccount()">Add / Update Account</button></div>
 <div class="tablewrap"><table><thead><tr><th>Account</th><th>Type</th><th>Opening Balance</th><th>Current Balance</th></tr></thead><tbody id="cbAccountsRows"></tbody></table></div>
@@ -2694,7 +2694,8 @@ function getSalePurchaseNet(x){
  },0);
 }
 function renderTotalPayment(){
- const selectedDate=document.getElementById('tpDate')?.value||today();
+ const dateInput=document.getElementById('tpDate');if(dateInput&&!dateInput.value)dateInput.value=today();
+ const selectedDate=dateInput?.value||today();
  const onDate=x=>String(x.date||'')===selectedDate;
  const customers=[...(db.customers||[]),...(db.manualLedgerCustomers||[])];
  const customerTotal=customers.reduce((sum,c)=>{
@@ -2743,7 +2744,7 @@ function printTotalPayment(){
  renderTotalPayment();
  const rows=document.getElementById('tpRemainingRows').innerHTML;
  const total=document.getElementById('tpGrandTable').textContent;
- showPrintPreview('Total Remaining Payment','<h2 style="text-align:center">A.Hamza Traders</h2><h3>Total Remaining Payment</h3><table border="1" cellpadding="7" cellspacing="0" style="width:100%;border-collapse:collapse"><thead><tr><th>Detail</th><th>Remaining Amount (Rs)</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+total+'</th></tr></tfoot></table>');
+ showPrintPreview('Total Remaining Payment','<h2 style="text-align:center">A.Hamza Traders</h2><h3>Total Remaining Payment - Date: '+esc(document.getElementById('tpDate')?.value||today())+'</h3><table border="1" cellpadding="7" cellspacing="0" style="width:100%;border-collapse:collapse"><thead><tr><th>Detail</th><th>Remaining Amount (Rs)</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+total+'</th></tr></tfoot></table>');
 }
 function renderReports(){
  let from=document.getElementById('rFrom').value||'0000',to=document.getElementById('rTo').value||'9999';
