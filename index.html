@@ -3551,7 +3551,24 @@ width:100%!important;
 #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper,#ahtPrintPreview.aht-products-details-print .aht-print-paper,#ahtPrintPreview.aht-datewise-print .aht-print-paper{padding:5px!important}
 #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th,#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper td{font-size:6px!important;padding:2px 1px!important}
 #ahtPrintPreview.aht-products-details-print .aht-print-paper th,#ahtPrintPreview.aht-products-details-print .aht-print-paper td{font-size:6.5px!important;padding:2px 1px!important}
-#ahtPrintPreview.aht-datewise-print .aht-print-paper th,#ahtPrintPreview.aht-datewise-print .aht-print-paper td{font-size:8px!important;padding:3px 2px!important}}</style>
+#ahtPrintPreview.aht-datewise-print .aht-print-paper th,#ahtPrintPreview.aht-datewise-print .aht-print-paper td{font-size:8px!important;padding:3px 2px!important}}
+/* Unified readable PDF / print settings for all report previews */
+@media print{
+ @page{size:A4 portrait;margin:8mm}
+ #ahtPrintPreview{position:static!important;inset:auto!important;width:100%!important;overflow:visible!important;padding:0!important;margin:0!important;background:#fff!important}
+ #ahtPrintPreview .aht-print-paper{box-sizing:border-box!important;width:100%!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;box-shadow:none!important;font-size:10px!important}
+ #ahtPrintPreview .aht-print-paper h1{font-size:18px!important}
+ #ahtPrintPreview .aht-print-paper h2{font-size:14px!important}
+ #ahtPrintPreview .aht-print-paper h3{font-size:12px!important}
+ #ahtPrintPreview .aht-print-paper table{width:100%!important;max-width:100%!important;min-width:0!important;border-collapse:collapse!important;table-layout:auto!important;font-size:9px!important}
+ #ahtPrintPreview .aht-print-paper th,#ahtPrintPreview .aht-print-paper td{font-size:9px!important;line-height:1.25!important;padding:4px 3px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+ #ahtPrintPreview .aht-print-paper tr{break-inside:avoid!important;page-break-inside:avoid!important}
+ #ahtPrintPreview .aht-print-paper thead{display:table-header-group!important}
+ #ahtPrintPreview .aht-print-paper tfoot{display:table-row-group!important}
+ #ahtPrintPreview.aht-sales-purchase-print .aht-print-paper th,#ahtPrintPreview.aht-sales-purchase-print .aht-print-paper td,
+ #ahtPrintPreview.aht-products-details-print .aht-print-paper th,#ahtPrintPreview.aht-products-details-print .aht-print-paper td{font-size:8.5px!important;padding:3px 2px!important}
+}
+</style>
 <script>
 /* Keep the successful login across normal refreshes on this device. */
 (function(){
