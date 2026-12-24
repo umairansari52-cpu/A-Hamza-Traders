@@ -3124,28 +3124,27 @@ openPrintPage('Customer Adjustment Invoices',content);
 function printAllAdjustmentHistory(){
 let rows=db.adjustments||[];
 if(!rows.length){alert('No Adjustment Records');return;}
-let discount=0,received=0;
-let summaryHtml=rows.map(x=>{
-let payments=Array.isArray(x.payments)?x.payments:[];
-let paid=payments.length?payments.reduce((a,p)=>a+(+p.amount||0),0):(+x.received||0);
-discount+=+x.discount||0;received+=paid;
+let adjustmentTotal=0,receivedTotal=0;
+let adjustmentRows=rows.map(x=>{
+let amount=+x.discount||0;adjustmentTotal+=amount;
 let products=(x.items||[]).map(i=>esc(i.name)).join(', ');
-return '<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.customer||'')+'</td><td>ADJ-'+esc(String(x.id||''))+'</td><td>'+products+'</td><td>'+money(x.discount)+'</td><td>'+money(paid)+'</td><td>'+money((+x.discount||0)-paid)+'</td></tr>';
+return '<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.customer||'')+'</td><td>ADJ-'+esc(String(x.id||''))+'</td><td>'+products+'</td><td>'+money(amount)+'</td></tr>';
 }).join('');
 let paymentRows=[];
 rows.forEach(x=>{
 let payments=Array.isArray(x.payments)?x.payments:[];
 if(payments.length){
-payments.forEach(p=>paymentRows.push({adjustmentDate:x.date||'',customer:x.customer||'',id:x.id||'',description:p.description||'Payment Received',date:p.date||'',amount:+p.amount||0}));
+payments.forEach(p=>paymentRows.push({date:p.date||'Not recorded',customer:x.customer||'',id:x.id||'',adjustmentDate:x.date||'',description:p.description||'Payment Received',amount:+p.amount||0}));
 }else if((+x.received||0)>0){
-paymentRows.push({adjustmentDate:x.date||'',customer:x.customer||'',id:x.id||'',description:'Previous / Old Received (date not separately saved)',date:'Not recorded',amount:+x.received||0});
+paymentRows.push({date:'Not recorded (old payment)',customer:x.customer||'',id:x.id||'',adjustmentDate:x.date||'',description:'Previous / Old Received',amount:+x.received||0});
 }
 });
 paymentRows.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.customer||'').localeCompare(b.customer||''));
-let paymentTotal=paymentRows.reduce((a,p)=>a+p.amount,0);
-let paymentsHtml=paymentRows.length?paymentRows.map(p=>'<tr><td>'+esc(p.date)+'</td><td>'+esc(p.customer)+'</td><td>ADJ-'+esc(String(p.id))+'</td><td>'+esc(p.adjustmentDate)+'</td><td>'+esc(p.description)+'</td><td>'+money(p.amount)+'</td></tr>').join(''):'<tr><td colspan="6">No received payments recorded</td></tr>';
-let content='<h3>1. Adjustment Summary</h3><table><thead><tr><th>Adjustment Date</th><th>Customer</th><th>Adjustment No.</th><th>Products</th><th>Discount</th><th>Total Received</th><th>Remaining</th></tr></thead><tbody>'+summaryHtml+'</tbody><tfoot><tr><th colspan="4">Grand Total</th><th>'+money(discount)+'</th><th>'+money(received)+'</th><th>'+money(discount-received)+'</th></tr></tfoot></table>'+
-'<h3 style="margin-top:28px">2. Received Payment Details — Har payment ki alag date aur amount</h3><table><thead><tr><th>Payment Date</th><th>Customer</th><th>Adjustment No.</th><th>Adjustment Date</th><th>Payment Details</th><th>Received Amount</th></tr></thead><tbody>'+paymentsHtml+'</tbody><tfoot><tr><th colspan="5">Total Received Payments</th><th>'+money(paymentTotal)+'</th></tr></tfoot></table>';
+let paymentsHtml=paymentRows.length?paymentRows.map(p=>{receivedTotal+=p.amount;return '<tr><td>'+esc(p.date)+'</td><td>'+esc(p.customer)+'</td><td>ADJ-'+esc(String(p.id))+'</td><td>'+esc(p.adjustmentDate)+'</td><td>'+esc(p.description)+'</td><td>'+money(p.amount)+'</td></tr>';}).join(''):'<tr><td colspan="6">No received payments recorded</td></tr>';
+let remaining=adjustmentTotal-receivedTotal;
+let content='<h3>1. Adjustment Details</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Adjustment No.</th><th>Products</th><th>Adjustment Amount</th></tr></thead><tbody>'+adjustmentRows+'</tbody><tfoot><tr><th colspan="4">Total Adjustment Amount</th><th>'+money(adjustmentTotal)+'</th></tr></tfoot></table>'+
+'<h3 style="margin-top:28px">2. Received Payment Details</h3><table><thead><tr><th>Payment Date</th><th>Customer</th><th>Adjustment No.</th><th>Adjustment Date</th><th>Payment Details</th><th>Received Amount</th></tr></thead><tbody>'+paymentsHtml+'</tbody><tfoot><tr><th colspan="5">Total Received Payment</th><th>'+money(receivedTotal)+'</th></tr></tfoot></table>'+
+'<h3 style="margin-top:28px">3. Total Adjustment Payment</h3><table><tbody><tr><th>Total Adjustment Amount</th><td>'+money(adjustmentTotal)+'</td></tr><tr><th>Less: Received Payment</th><td>'+money(receivedTotal)+'</td></tr><tr><th>Remaining Adjustment Payment</th><th>'+money(remaining)+'</th></tr></tbody></table>';
 openPrintPage('All Customers Adjustment History & Payment Details',content);
 }
 function renderExpenseReport(){
