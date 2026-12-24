@@ -2964,19 +2964,26 @@ let key=encodeURIComponent(customer);
 let invoiceHtml=invoices.map(x=>{
 let payments=x.payments||[],received=payments.length?payments.reduce((a,p)=>a+(+p.amount||0),0):(+x.received||0),remaining=(+x.discount||0)-received;
 let items=(x.items||[]).map(i=>{let v=adjustmentItemValues(i);return '<tr><td>'+esc(i.name)+'</td><td>'+Number(v.qty.toFixed(3))+'</td><td>'+money(v.rate)+'</td><td>'+money(v.amount)+'</td><td>'+money(v.discountPercent)+'%</td><td>'+money(v.discount)+'</td></tr>'}).join('');
-let paymentRows=payments.length?payments.map((p,pi)=>'<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.description||'Payment Received')+'</td><td>'+money(p.amount)+'</td><td><button type="button" class="secondary no-print" onclick="editAdjustmentReceivedPayment(\''+String(x.id)+'\','+pi+')">✏️ Edit</button></td></tr>').join(''):(received?'<tr><td>'+esc(x.date||'')+'</td><td>Previous Received</td><td>'+money(received)+'</td><td>-</td></tr>':'<tr><td colspan="4">No payment received</td></tr>');
+let paymentRows=payments.length?payments.map((p,pi)=>'<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.description||'Payment Received')+'</td><td>'+money(p.amount)+'</td><td><button type="button" class="secondary no-print" onclick="editAdjustmentReceivedPayment(\''+String(x.id)+'\','+pi+')">✏️ Edit</button> <button type="button" class="danger no-print" onclick="deleteAdjustmentReceivedPayment(\''+String(x.id)+'\','+pi+')">🗑 Delete</button></td></tr>').join(''):(received?'<tr><td>'+esc(x.date||'')+'</td><td>Previous Received</td><td>'+money(received)+'</td><td>-</td></tr>':'<tr><td colspan="4">No payment received</td></tr>');
 return '<div class="card"><h4>Adjustment No: ADJ-'+esc(String(x.id||''))+' | Date: '+esc(x.date||'')+'</h4><div class="tablewrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>T.P. Rate</th><th>Amount</th><th>Discount %</th><th>Discount Amount</th></tr></thead><tbody>'+items+'</tbody></table></div><p><b>Adjustment Amount:</b> Rs '+money(x.discount)+'</p><h4>Received Payment Details</h4><div class="tablewrap"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Action</th></tr></thead><tbody>'+paymentRows+'</tbody></table></div><div class="actions no-print" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button type="button" class="primary" style="flex:1;min-width:110px" onclick="printAdjustmentRecord(\''+String(x.id)+'\')">🖨 Print Preview</button><button type="button" class="secondary" style="flex:1;min-width:90px" onclick="editAdjustment(\''+String(x.id)+'\')">✏️ Edit</button><button type="button" class="danger" style="flex:1;min-width:90px" onclick="deleteAdjustment(\''+String(x.id)+'\')">🗑 Delete</button></div></div>';
 }).join('');
 let customerAdjustmentTotal=invoices.reduce((a,x)=>a+(+x.discount||0),0);let customerReceivedTotal=customerAdjustmentTotal-totalRemaining;return '<div class="card"><h3>Customer: '+esc(customer)+'</h3><p><b>Total Adjustment Amount:</b> Rs '+money(customerAdjustmentTotal)+'</p><button class="primary no-print" type="button" onclick="toggleAdjustmentCustomerPayment(\''+key+'\')">Received Payment</button><div id="adjCustomerPayForm'+key+'" class="card hide no-print"><h4>Adjustment Received Payment</h4><label>Customer Name</label><input type="text" value="'+esc(customer)+'" readonly><label>Date</label><input type="date" id="adjCustomerPayDate'+key+'" value="'+today()+'"><label>Received In</label><select id="adjCustomerPayReceivedIn'+key+'" onchange="toggleAdjustmentPayBank(\''+key+'\')"><option value="Cash">Cash in Hand</option><option value="Bank">Bank</option></select><div id="adjCustomerPayBankWrap'+key+'" style="display:none"><label>Bank / Wallet Account</label><select id="adjCustomerPayBank'+key+'"><option>Bank Al Habib</option><option>UBL</option><option>Faysal Bank</option><option>EasyPaisa</option><option>JazzCash</option></select></div><label>Description</label><input id="adjCustomerPayNote'+key+'" placeholder="Payment details (optional)"><label>Amount Received (Rs)</label><input type="number" id="adjCustomerPayAmount'+key+'" min=".01" step=".01" placeholder="Enter partial amount"><label>Total Remaining Amount (Rs)</label><input type="text" value="'+money(totalRemaining)+'" readonly><button class="primary" type="button" onclick="receiveAdjustmentCustomerPayment(\''+key+'\')">Save Payment</button></div>'+invoiceHtml+'<div class="card"><h4>Adjustment Payment Summary</h4><table><tbody><tr><th>Total Adjustment Amount</th><td>Rs '+money(customerAdjustmentTotal)+'</td></tr><tr><th>Less: Total Received Payment</th><td>Rs '+money(customerReceivedTotal)+'</td></tr><tr><th>Remaining / Baki Adjustment</th><th>Rs '+money(totalRemaining)+'</th></tr></tbody></table></div></div>';
 }).join('')||'<p>No Adjustment Records for this customer.</p>';
 }
 function saveAdjustmentQuickPayment(){
+if(window.adjustmentQuickPaymentSaving)return;window.adjustmentQuickPaymentSaving=true;
+let btn=document.querySelector('button[onclick="saveAdjustmentQuickPayment()"]');if(btn)btn.disabled=true;
+try{
 let customer=document.getElementById('adjQuickPayCustomer')?.value||'';if(!customer){alert('Adjustment customer select karein');return;}
 let key=encodeURIComponent(customer);document.getElementById('adjHistoryCustomer').value=customer;renderAdjustmentHistory();
 let set=(id,value)=>{let el=document.getElementById(id+key);if(el)el.value=value;};
 set('adjCustomerPayDate',document.getElementById('adjQuickPayDate').value||today());set('adjCustomerPayReceivedIn',document.getElementById('adjQuickPayReceivedIn').value||'Cash');set('adjCustomerPayBank',document.getElementById('adjQuickPayBank').value||'Bank Al Habib');set('adjCustomerPayNote',document.getElementById('adjQuickPayNote').value||'');set('adjCustomerPayAmount',document.getElementById('adjQuickPayAmount').value||'');
 let wrap=document.getElementById('adjCustomerPayBankWrap'+key);if(wrap)wrap.style.display=document.getElementById('adjQuickPayReceivedIn').value==='Bank'?'block':'none';
-receiveAdjustmentCustomerPayment(key);
+if(receiveAdjustmentCustomerPayment(key)){
+document.getElementById('adjQuickPayCustomer').value='';document.getElementById('adjQuickPayDate').value=today();document.getElementById('adjQuickPayReceivedIn').value='Cash';document.getElementById('adjQuickPayBankWrap').style.display='none';document.getElementById('adjQuickPayNote').value='';document.getElementById('adjQuickPayAmount').value='';
+let hidden=document.getElementById('adjCustomerPayForm'+key);if(hidden)hidden.classList.add('hide');
+}
+}finally{window.adjustmentQuickPaymentSaving=false;if(btn)btn.disabled=false;}
 }
 function toggleAdjustmentCustomerPayment(key){
 let form=document.getElementById('adjCustomerPayForm'+key);if(form)form.classList.toggle('hide');
@@ -2999,7 +3006,16 @@ if(part>0){x.payments.push({date,description:note||'Payment Received',method,cus
 }
 if(left>0.000001){alert('Payment poori tarah allocate nahi hui; save cancel kar di gayi.');return}
 db.adjustmentCustomerPayments=db.adjustmentCustomerPayments||[];db.adjustmentCustomerPayments.push({id:customerPaymentId,customer,date,description:note||'Payment Received',method,receivedIn,account:receivedIn==='Cash'?'Cash in Hand':'Bank Amount',bankName:receivedIn==='Bank'?bankAccount:'',amount});
-if(save()){renderAdjustmentHistory();if(typeof cbRender==='function')cbRender();alert('Payment Adjustment account mein successfully save ho gayi. Cash & Bank Statement update ho gaya.');}
+if(save()){renderAdjustmentHistory();if(typeof cbRender==='function')cbRender();alert('Payment Adjustment account mein successfully save ho gayi. Cash & Bank Statement update ho gaya.');return true;}return false;
+}
+function deleteAdjustmentReceivedPayment(adjustmentId,paymentIndex){
+let x=(db.adjustments||[]).find(a=>String(a.id)===String(adjustmentId));if(!x||!Array.isArray(x.payments)||!x.payments[paymentIndex]){alert('Received payment nahi mili');return;}
+let p=x.payments[paymentIndex];if(!confirm('Is received payment ko delete karna hai?'))return;
+if(p.customerPaymentId){
+(db.adjustments||[]).forEach(inv=>{inv.payments=(inv.payments||[]).filter(q=>q.customerPaymentId!==p.customerPaymentId);let got=(inv.payments||[]).reduce((a,q)=>a+(+q.amount||0),0);inv.received=got;inv.remaining=(+inv.discount||0)-got;});
+db.adjustmentCustomerPayments=(db.adjustmentCustomerPayments||[]).filter(q=>q.id!==p.customerPaymentId);
+}else{x.payments.splice(paymentIndex,1);let got=x.payments.reduce((a,q)=>a+(+q.amount||0),0);x.received=got;x.remaining=(+x.discount||0)-got;}
+if(save()){renderAdjustmentHistory();if(typeof cbRender==='function')cbRender();alert('Received payment delete ho gayi.');}
 }
 function editAdjustmentReceivedPayment(adjustmentId,paymentIndex){
 let x=(db.adjustments||[]).find(a=>String(a.id)===String(adjustmentId));
