@@ -3138,6 +3138,7 @@ let payments=Array.isArray(x.payments)?x.payments:[];
 if(payments.length){payments.filter(p=>!p.customerPaymentId).forEach(p=>paymentRows.push({date:p.date||'Not recorded',customer:x.customer||'',description:p.description||'Payment Received',method:p.method||'',amount:+p.amount||0}));
 }else if((+x.received||0)>0){paymentRows.push({date:'Not recorded (old payment)',customer:x.customer||'',description:'Previous / Old Received',method:'',amount:+x.received||0});}
 });
+let combinedPayments={};paymentRows.forEach(p=>{let k=[p.date||'',p.customer||'',p.description||'',p.method||''].join('|');if(!combinedPayments[k])combinedPayments[k]={...p};else combinedPayments[k].amount+=(+p.amount||0);});paymentRows=Object.values(combinedPayments);
 paymentRows.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.customer||'').localeCompare(b.customer||''));
 let paymentsHtml=paymentRows.length?paymentRows.map(p=>{receivedTotal+=p.amount;return '<tr><td>'+esc(p.date)+'</td><td>'+esc(p.customer)+'</td><td>'+esc(p.method||'Not recorded')+'</td><td>'+esc(p.description)+'</td><td>'+money(p.amount)+'</td></tr>';}).join(''):'<tr><td colspan="5">No received payments recorded</td></tr>';
 let remaining=adjustmentTotal-receivedTotal;
