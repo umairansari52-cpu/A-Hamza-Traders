@@ -2982,28 +2982,29 @@ let items=(x.items||[]).map(i=>{let v=adjustmentItemValues(i);return '<tr><td>'+
 let paymentRows=payments.length?payments.map((p,pi)=>'<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.description||'Payment Received')+'</td><td>'+money(p.amount)+'</td><td><button type="button" class="secondary no-print" onclick="editAdjustmentReceivedPayment(\''+String(x.id)+'\','+pi+')">✏️ Edit</button></td></tr>').join(''):(received?'<tr><td>'+esc(x.date||'')+'</td><td>Previous Received</td><td>'+money(received)+'</td><td>-</td></tr>':'<tr><td colspan="4">No payment received</td></tr>');
 return '<div class="card"><h4>Adjustment No: ADJ-'+esc(String(x.id||''))+' | Date: '+esc(x.date||'')+'</h4><div class="tablewrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>T.P. Rate</th><th>Amount</th><th>Discount %</th><th>Discount Amount</th></tr></thead><tbody>'+items+'</tbody></table></div><p><b>Adjustment Amount:</b> Rs '+money(x.discount)+'</p><h4>Received Payment Details</h4><div class="tablewrap"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Action</th></tr></thead><tbody>'+paymentRows+'</tbody></table></div><div class="actions no-print" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button type="button" class="primary" style="flex:1;min-width:110px" onclick="printAdjustmentRecord(\''+String(x.id)+'\')">🖨 Print Preview</button><button type="button" class="secondary" style="flex:1;min-width:90px" onclick="editAdjustment(\''+String(x.id)+'\')">✏️ Edit</button><button type="button" class="danger" style="flex:1;min-width:90px" onclick="deleteAdjustment(\''+String(x.id)+'\')">🗑 Delete</button></div></div>';
 }).join('');
-let customerAdjustmentTotal=invoices.reduce((a,x)=>a+(+x.discount||0),0);let customerReceivedTotal=customerAdjustmentTotal-totalRemaining;return '<div class="card"><h3>Customer: '+esc(customer)+'</h3><p><b>Total Adjustment Amount:</b> Rs '+money(customerAdjustmentTotal)+'</p><button class="primary no-print" type="button" onclick="toggleAdjustmentCustomerPayment(\''+key+'\')">Received Payment</button><div id="adjCustomerPayForm'+key+'" class="card hide no-print"><h4>Adjustment Received Payment</h4><label>Customer Name</label><input type="text" value="'+esc(customer)+'" readonly><label>Date</label><input type="date" id="adjCustomerPayDate'+key+'" value="'+today()+'"><label>Description</label><input id="adjCustomerPayNote'+key+'" placeholder="Cash received"><label>Amount Received (Rs)</label><input type="number" id="adjCustomerPayAmount'+key+'" min=".01" step=".01" placeholder="Enter partial amount"><label>Total Remaining Amount (Rs)</label><input type="text" value="'+money(totalRemaining)+'" readonly><button class="primary" type="button" onclick="receiveAdjustmentCustomerPayment(\''+key+'\')">Save Payment</button></div>'+invoiceHtml+'<div class="card"><h4>Adjustment Payment Summary</h4><table><tbody><tr><th>Total Adjustment Amount</th><td>Rs '+money(customerAdjustmentTotal)+'</td></tr><tr><th>Less: Total Received Payment</th><td>Rs '+money(customerReceivedTotal)+'</td></tr><tr><th>Remaining / Baki Adjustment</th><th>Rs '+money(totalRemaining)+'</th></tr></tbody></table></div></div>';
+let customerAdjustmentTotal=invoices.reduce((a,x)=>a+(+x.discount||0),0);let customerReceivedTotal=customerAdjustmentTotal-totalRemaining;return '<div class="card"><h3>Customer: '+esc(customer)+'</h3><p><b>Total Adjustment Amount:</b> Rs '+money(customerAdjustmentTotal)+'</p><button class="primary no-print" type="button" onclick="toggleAdjustmentCustomerPayment(\''+key+'\')">Received Payment</button><div id="adjCustomerPayForm'+key+'" class="card hide no-print"><h4>Adjustment Received Payment</h4><label>Customer Name</label><input type="text" value="'+esc(customer)+'" readonly><label>Date</label><input type="date" id="adjCustomerPayDate'+key+'" value="'+today()+'"><label>Payment Method / Account</label><select id="adjCustomerPayMethod'+key+'"><option value="Cash">Cash</option><option value="Bank Al Habib">Bank Al Habib</option><option value="UBL">UBL</option><option value="Faysal Bank">Faysal Bank</option><option value="EasyPaisa">EasyPaisa</option><option value="JazzCash">JazzCash</option></select><label>Description</label><input id="adjCustomerPayNote'+key+'" placeholder="Payment details (optional)"><label>Amount Received (Rs)</label><input type="number" id="adjCustomerPayAmount'+key+'" min=".01" step=".01" placeholder="Enter partial amount"><label>Total Remaining Amount (Rs)</label><input type="text" value="'+money(totalRemaining)+'" readonly><button class="primary" type="button" onclick="receiveAdjustmentCustomerPayment(\''+key+'\')">Save Payment</button></div>'+invoiceHtml+'<div class="card"><h4>Adjustment Payment Summary</h4><table><tbody><tr><th>Total Adjustment Amount</th><td>Rs '+money(customerAdjustmentTotal)+'</td></tr><tr><th>Less: Total Received Payment</th><td>Rs '+money(customerReceivedTotal)+'</td></tr><tr><th>Remaining / Baki Adjustment</th><th>Rs '+money(totalRemaining)+'</th></tr></tbody></table></div></div>';
 }).join('')||'<p>No Adjustment Records for this customer.</p>';
 }
 function toggleAdjustmentCustomerPayment(key){
 let form=document.getElementById('adjCustomerPayForm'+key);if(form)form.classList.toggle('hide');
 }
 function receiveAdjustmentCustomerPayment(key){
-let customer=decodeURIComponent(key),date=document.getElementById('adjCustomerPayDate'+key)?.value||today(),note=(document.getElementById('adjCustomerPayNote'+key)?.value||'').trim(),amount=+(document.getElementById('adjCustomerPayAmount'+key)?.value||0);
+let customer=decodeURIComponent(key),date=document.getElementById('adjCustomerPayDate'+key)?.value||today(),note=(document.getElementById('adjCustomerPayNote'+key)?.value||'').trim(),method=document.getElementById('adjCustomerPayMethod'+key)?.value||'Cash',amount=+(document.getElementById('adjCustomerPayAmount'+key)?.value||0);
 let invoices=(db.adjustments||[]).filter(x=>String(x.customer||'').trim()===customer).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 if(!invoices.length){alert('Is customer ki Adjustment entry nahi mili');return}
 let totalRemaining=invoices.reduce((sum,x)=>sum+Math.max(0,(+x.discount||0)-((x.payments||[]).length?(x.payments||[]).reduce((a,p)=>a+(+p.amount||0),0):(+x.received||0))),0);
 if(!(amount>0)){alert('Amount Received enter karein');return}
 if(amount>totalRemaining){alert('Amount Total Remaining se zyada nahi ho sakti');return}
-let left=amount;
+let left=amount,customerPaymentId='ADJP-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
 for(let x of invoices){
 if(left<=0)break;
 x.payments=x.payments||[];
 if(!x.payments.length&&(+x.received||0)>0)x.payments.push({date:x.date||today(),description:'Previous Received',amount:+x.received});
 let got=x.payments.reduce((a,p)=>a+(+p.amount||0),0),due=Math.max(0,(+x.discount||0)-got),part=Math.min(left,due);
-if(part>0){x.payments.push({date,description:note||'Payment Received',amount:part});x.received=got+part;x.remaining=(+x.discount||0)-x.received;left-=part;}
+if(part>0){x.payments.push({date,description:note||'Payment Received',method,customerPaymentId,amount:part});x.received=got+part;x.remaining=(+x.discount||0)-x.received;left-=part;}
 }
 if(left>0.000001){alert('Payment poori tarah allocate nahi hui; save cancel kar di gayi.');return}
+db.adjustmentCustomerPayments=db.adjustmentCustomerPayments||[];db.adjustmentCustomerPayments.push({id:customerPaymentId,customer,date,description:note||'Payment Received',method,amount});
 if(save()){renderAdjustmentHistory();alert('Payment Adjustment account mein successfully save ho gayi.');}
 }
 function editAdjustmentReceivedPayment(adjustmentId,paymentIndex){
@@ -3131,19 +3132,17 @@ let products=(x.items||[]).map(i=>esc(i.name)).join(', ');
 return '<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.customer||'')+'</td><td>ADJ-'+esc(String(x.id||''))+'</td><td>'+products+'</td><td>'+money(amount)+'</td></tr>';
 }).join('');
 let paymentRows=[];
+(db.adjustmentCustomerPayments||[]).forEach(p=>paymentRows.push({date:p.date||'Not recorded',customer:p.customer||'',description:p.description||'Payment Received',method:p.method||'Cash',amount:+p.amount||0}));
 rows.forEach(x=>{
 let payments=Array.isArray(x.payments)?x.payments:[];
-if(payments.length){
-payments.forEach(p=>paymentRows.push({date:p.date||'Not recorded',customer:x.customer||'',id:x.id||'',adjustmentDate:x.date||'',description:p.description||'Payment Received',amount:+p.amount||0}));
-}else if((+x.received||0)>0){
-paymentRows.push({date:'Not recorded (old payment)',customer:x.customer||'',id:x.id||'',adjustmentDate:x.date||'',description:'Previous / Old Received',amount:+x.received||0});
-}
+if(payments.length){payments.filter(p=>!p.customerPaymentId).forEach(p=>paymentRows.push({date:p.date||'Not recorded',customer:x.customer||'',description:p.description||'Payment Received',method:p.method||'',amount:+p.amount||0}));
+}else if((+x.received||0)>0){paymentRows.push({date:'Not recorded (old payment)',customer:x.customer||'',description:'Previous / Old Received',method:'',amount:+x.received||0});}
 });
 paymentRows.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.customer||'').localeCompare(b.customer||''));
-let paymentsHtml=paymentRows.length?paymentRows.map(p=>{receivedTotal+=p.amount;return '<tr><td>'+esc(p.date)+'</td><td>'+esc(p.customer)+'</td><td>'+esc(p.description)+'</td><td>'+money(p.amount)+'</td></tr>';}).join(''):'<tr><td colspan="4">No received payments recorded</td></tr>';
+let paymentsHtml=paymentRows.length?paymentRows.map(p=>{receivedTotal+=p.amount;return '<tr><td>'+esc(p.date)+'</td><td>'+esc(p.customer)+'</td><td>'+esc(p.method||'Not recorded')+'</td><td>'+esc(p.description)+'</td><td>'+money(p.amount)+'</td></tr>';}).join(''):'<tr><td colspan="5">No received payments recorded</td></tr>';
 let remaining=adjustmentTotal-receivedTotal;
 let content='<h3>1. Adjustment Details</h3><table><thead><tr><th>Date</th><th>Customer</th><th>Adjustment No.</th><th>Products</th><th>Adjustment Amount</th></tr></thead><tbody>'+adjustmentRows+'</tbody><tfoot><tr><th colspan="4">Total Adjustment Amount</th><th>'+money(adjustmentTotal)+'</th></tr></tfoot></table>'+
-'<h3 style="margin-top:28px">2. Received Payment Details</h3><table><thead><tr><th>Payment Date</th><th>Customer</th><th>Payment Details</th><th>Received Amount</th></tr></thead><tbody>'+paymentsHtml+'</tbody><tfoot><tr><th colspan="3">Total Received Payment</th><th>'+money(receivedTotal)+'</th></tr></tfoot></table>'+
+'<h3 style="margin-top:28px">2. Received Payment Details</h3><table><thead><tr><th>Payment Date</th><th>Customer</th><th>Method / Account</th><th>Payment Details</th><th>Received Amount</th></tr></thead><tbody>'+paymentsHtml+'</tbody><tfoot><tr><th colspan="4">Total Received Payment</th><th>'+money(receivedTotal)+'</th></tr></tfoot></table>'+
 '<h3 style="margin-top:28px">3. Total Adjustment Payment</h3><table><tbody><tr><th>Total Adjustment Amount</th><td>'+money(adjustmentTotal)+'</td></tr><tr><th>Less: Received Payment</th><td>'+money(receivedTotal)+'</td></tr><tr><th>Remaining Adjustment Payment</th><th>'+money(remaining)+'</th></tr></tbody></table>';
 openPrintPage('All Customers Adjustment History & Payment Details',content);
 }
