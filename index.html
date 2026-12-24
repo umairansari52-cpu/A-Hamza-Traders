@@ -1008,8 +1008,7 @@ startProductAutocomplete();
 <div class="card">
 <p>Total Discount: Rs <strong id="adjDiscount">0.00</strong></p>
 
-<label>Received Payment (Rs)</label>
-<input type="number" id="adjReceived" value="0" oninput="calcAdjustment()">
+<p>Received Payment customer-wise Adjustment History mein alag se record karein.</p>
 <p>Remaining Payment: Rs <strong id="adjRemaining">0.00</strong></p>
 </div>
 <div class="actions no-print">
@@ -2883,7 +2882,7 @@ document.querySelectorAll('.adjustment-row').forEach(row=>{
 total+=Math.max(0,+row.querySelector('.adj-amount').value||0);
 discount+=Math.max(0,+row.querySelector('.adj-discount').value||0);
 });
-let received=Math.max(0,+document.getElementById('adjReceived').value||0);
+let received=0;
 document.getElementById('adjTotal').textContent=money(total);
 document.getElementById('adjDiscount').textContent=money(discount);
 document.getElementById('adjRemaining').textContent=money(discount-received);
@@ -2906,8 +2905,7 @@ alert('Enter valid product, amount and discount');return;
 let total=items.reduce((a,x)=>a+x.amount,0);
 let discount=items.reduce((a,x)=>a+x.discount,0);
 let net=total-discount;
-let received=+document.getElementById('adjReceived').value||0;
-if(received<0||received>discount){alert('Received payment cannot exceed discount amount');return}
+let received=0;
 let index=(db.adjustments||[]).findIndex(x=>String(x.id)===String(window.editingAdjustmentId));
 let record={
 date:document.getElementById('adjDate').value||today(),
@@ -2929,7 +2927,7 @@ db.adjustments.push(record);
 if(save()){
 window.editingAdjustmentId=null;
 document.getElementById('adjCustomer').value='';
-document.getElementById('adjReceived').value=0;
+
 document.getElementById('adjustmentRows').innerHTML='';
 addAdjustmentRow();
 calcAdjustment();
