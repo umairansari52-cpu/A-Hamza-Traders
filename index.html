@@ -1972,21 +1972,35 @@ function recordPayment(){
 function editCustomerPayment(i){
  let p=db.payments[i];if(!p)return;
  const oldDate=String(p.date||'');
- const dateDisplay=/^\\d{4}-\\d{2}-\\d{2}$/.test(oldDate)?oldDate.slice(8,10)+'/'+oldDate.slice(5,7)+'/'+oldDate.slice(0,4):oldDate;
+ const dateDisplay=/^\d{4}-\d{2}-\d{2}$/.test(oldDate)?oldDate.slice(8,10)+'/'+oldDate.slice(5,7)+'/'+oldDate.slice(0,4):oldDate;
  let dateInput=prompt('Payment date (DD/MM/YYYY)',dateDisplay);if(dateInput===null)return;
- dateInput=dateInput.trim();
+ dateInput=String(dateInput).trim();
  let date='';
- if(/^\\d{4}-\\d{2}-\\d{2}$/.test(dateInput))date=dateInput;
- else {const m=dateInput.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);if(m){const d=m[1].padStart(2,'0'),mo=m[2].padStart(2,'0'),y=m[3],test=new Date(Number(y),Number(mo)-1,Number(d));if(test.getFullYear()===Number(y)&&test.getMonth()===Number(mo)-1&&test.getDate()===Number(d))date=y+'-'+mo+'-'+d;}}
+ let m=dateInput.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+ if(m){
+  const d=m[1].padStart(2,'0'),mo=m[2].padStart(2,'0'),y=m[3],test=new Date(Number(y),Number(mo)-1,Number(d));
+  if(test.getFullYear()===Number(y)&&test.getMonth()===Number(mo)-1&&test.getDate()===Number(d))date=y+'-'+mo+'-'+d;
+ }
+ if(!date&&/^\d{4}-\d{2}-\d{2}$/.test(dateInput)){
+  const test=new Date(Number(dateInput.slice(0,4)),Number(dateInput.slice(5,7))-1,Number(dateInput.slice(8,10)));
+  if(test.getFullYear()===Number(dateInput.slice(0,4))&&test.getMonth()===Number(dateInput.slice(5,7))-1&&test.getDate()===Number(dateInput.slice(8,10)))date=dateInput;
+ }
  if(!date){alert('Date DD/MM/YYYY mein enter karein, misal: 28/12/2026');return;}
- let amount=+prompt('Received amount',p.amount);if(!Number.isFinite(amount)||amount<=0){alert('Valid amount enter karein');return;}
- let note=prompt('Payment note',p.note||'');if(note===null)return;
- let method=prompt('Payment method',p.method||'Cash');if(method===null)return;
+ const amountInput=prompt('Received amount',String(p.amount??''));if(amountInput===null)return;
+ const amount=Number(String(amountInput).replace(/,/g,'').trim());if(!Number.isFinite(amount)||amount<=0){alert('Valid amount enter karein');return;}
+ const note=prompt('Payment note',p.note||'');if(note===null)return;
  const through=prompt('Received In: 1 = Cash, 2 = Bank',p.receivedIn==='Bank'?'2':'1');if(through===null)return;
  if(!['1','2'].includes(through.trim())){alert('1 ya 2 select karein');return;}
  let receivedIn=through.trim()==='2'?'Bank':'Cash',account='Cash in Hand';
- if(receivedIn==='Bank'){const choices=['Bank Al Habib','UBL','Faysal Bank','EasyPaisa','JazzCash'];const current=choices.indexOf(p.account);const pick=prompt('Bank / Wallet Account:\n1. Bank Al Habib\n2. UBL\n3. Faysal Bank\n4. EasyPaisa\n5. JazzCash',String(current>=0?current+1:1));if(pick===null)return;if(!/^[1-5]$/.test(pick.trim())){alert('1 se 5 tak account select karein');return;}account=choices[Number(pick)-1];}
- p.date=date;p.amount=amount;p.note=note;p.method=method;p.receivedIn=receivedIn;p.account=account;
+ if(receivedIn==='Bank'){
+  const choices=['Bank Al Habib','UBL','Faysal Bank','EasyPaisa','JazzCash'];
+  const current=choices.indexOf(p.account);
+  const pick=prompt('Bank / Wallet Account:\\n1. Bank Al Habib\\n2. UBL\\n3. Faysal Bank\\n4. EasyPaisa\\n5. JazzCash',String(current>=0?current+1:1));
+  if(pick===null)return;
+  if(!/^[1-5]$/.test(pick.trim())){alert('1 se 5 tak account select karein');return;}
+  account=choices[Number(pick)-1];
+ }
+ p.date=date;p.amount=amount;p.note=note;p.receivedIn=receivedIn;p.account=account;
  if(save()){renderLedger();renderCustomerList();renderAllCustomerLedger();alert('Customer payment update ho gayi.');}
 }
 function saveManualLedgerEntry(){
