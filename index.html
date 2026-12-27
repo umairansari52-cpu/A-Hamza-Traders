@@ -2750,7 +2750,7 @@ function tpAccountMatches(x,account){
  if(account==='Bank Amount')return vals.some(v=>v.includes('bank')||v.includes('habib')||v==='ubl'||v.includes('faysal')||v.includes('easy')||v.includes('jazz'));
  return vals.some(v=>v===name||v.includes(name));
 }
-function tpShowAccountDetail(account){
+function tpShowAccountDetail(account,scroll=true){
  tpSelectedAccount=account;
  const selectedDate=document.getElementById('tpDate')?.value||'';
  const entries=[...(db.cashBankEntries||[]),...(typeof cbAutoEntries==='function'?cbAutoEntries():[])].filter(x=>(!selectedDate||String(x.date||'')===selectedDate)&&tpAccountMatches(x,account)).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
@@ -2761,7 +2761,7 @@ function tpShowAccountDetail(account){
  document.getElementById('tpAccountReceived').textContent=money(received);
  document.getElementById('tpAccountPaid').textContent=money(paid);
  document.getElementById('tpAccountClosing').textContent=money(balance);
- document.getElementById('tpAccountDetailCard').scrollIntoView({behavior:'smooth',block:'start'});
+ if(scroll)document.getElementById('tpAccountDetailCard').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function printTpAccountDetail(){
  if(!tpSelectedAccount){alert('Pehle Cash ya bank ka card select karein.');return;}
@@ -2812,6 +2812,7 @@ function renderTotalPayment(){
  const dailyRows=[...(db.cashBankEntries||[]),...(typeof cbAutoEntries==='function'?cbAutoEntries():[])].filter(x=>selectedDate?String(x.date||'')===selectedDate:true).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
  const dailyBody=document.getElementById('tpDailyTransactions');
  if(dailyBody) dailyBody.innerHTML=dailyRows.map(x=>{const paid=['paid','debit','expense'].includes(String(x.type||'').toLowerCase());const account=x.displayAccount||x.method||x.bankName||x.account||'—';return '<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.description||x.remarks||'Transaction')+'</td><td>'+(paid?'—':money(x.amount))+'</td><td>'+(paid?money(x.amount):'—')+'</td><td>'+esc(account)+'</td></tr>';}).join('')||'<tr><td colspan="5">Is date ki koi transaction nahi mili.</td></tr>';
+ if(tpSelectedAccount)tpShowAccountDetail(tpSelectedAccount,false);
 }
 function printTotalPayment(){
  renderTotalPayment();
