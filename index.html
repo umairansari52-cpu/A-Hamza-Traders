@@ -2780,7 +2780,8 @@ function printTotalPayment(){
  renderTotalPayment();
  const rows=document.getElementById('tpRemainingRows').innerHTML;
  const total=document.getElementById('tpGrandTable').textContent;
- showPrintPreview('Total Remaining Payment','<h2 style="text-align:center">A.Hamza Traders</h2><h3>Total Remaining Payment</h3><table border="1" cellpadding="7" cellspacing="0" style="width:100%;border-collapse:collapse"><thead><tr><th>Detail</th><th>Remaining Amount (Rs)</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+total+'</th></tr></tfoot></table>');
+ const walletRows=['Bank Al Habib','UBL','Faysal Bank','EasyPaisa','JazzCash','Other Bank'].map((name)=>{const ids={'Bank Al Habib':'tpBankHabib','UBL':'tpUBL','Faysal Bank':'tpFaysal','EasyPaisa':'tpEasyPaisa','JazzCash':'tpJazzCash','Other Bank':'tpOtherBank'};const el=document.getElementById(ids[name]);return '<tr><td>'+name+' Available</td><td>'+((el?.textContent||'Rs 0.00').replace(/^Rs\\s*/,''))+'</td></tr>';}).join('');
+ showPrintPreview('Total Remaining Payment','<h2 style="text-align:center">A.Hamza Traders</h2><h3>Total Remaining Payment</h3><table border="1" cellpadding="7" cellspacing="0" style="width:100%;border-collapse:collapse"><thead><tr><th>Detail</th><th>Remaining Amount (Rs)</th></tr></thead><tbody>'+rows+walletRows+'</tbody><tfoot><tr><th>Grand Total</th><th>'+total+'</th></tr></tfoot></table>');
 }
 function renderReports(){
  let from=document.getElementById('rFrom').value||'0000',to=document.getElementById('rTo').value||'9999';
