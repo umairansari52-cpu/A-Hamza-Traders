@@ -2716,7 +2716,11 @@ function tpAccountBalance(accountName){
   if(named)return named;
   // Older payment records often stored only "Bank Amount" in account;
   // in that case use the selected payment method (e.g. EasyPaisa).
-  const method=norm(x.method||x.paymentMethod||x.paymentMode);
+  const method=norm(x.method||x.paymentMethod||x.paymentMode||x.displayAccount||'');
+  // Accept older spellings saved in previous EasyPaisa entries.
+  if(method.includes('easy')&&(method.includes('paisa')||method.includes('pasa')||method.includes('pesa')||method.includes('pay')))return 'EasyPaisa';
+  if(method.includes('jazz'))return 'JazzCash';
+  if(method==='ubl'||method.includes('faysal')||method.includes('habib'))return walletNames.find(n=>norm(n)===method||method.includes(norm(n)))||'';
   return walletNames.find(n=>norm(n)===method)||'';
  };
  const add=(x,defaultType='received')=>{
