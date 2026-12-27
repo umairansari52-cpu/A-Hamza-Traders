@@ -1971,7 +1971,14 @@ function recordPayment(){
 }
 function editCustomerPayment(i){
  let p=db.payments[i];if(!p)return;
- let date=prompt('Payment date (YYYY-MM-DD)',p.date||'');if(date===null)return;
+ const oldDate=String(p.date||'');
+ const dateDisplay=/^\\d{4}-\\d{2}-\\d{2}$/.test(oldDate)?oldDate.slice(8,10)+'/'+oldDate.slice(5,7)+'/'+oldDate.slice(0,4):oldDate;
+ let dateInput=prompt('Payment date (DD/MM/YYYY)',dateDisplay);if(dateInput===null)return;
+ dateInput=dateInput.trim();
+ let date='';
+ if(/^\\d{4}-\\d{2}-\\d{2}$/.test(dateInput))date=dateInput;
+ else {const m=dateInput.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);if(m){const d=m[1].padStart(2,'0'),mo=m[2].padStart(2,'0'),y=m[3],test=new Date(Number(y),Number(mo)-1,Number(d));if(test.getFullYear()===Number(y)&&test.getMonth()===Number(mo)-1&&test.getDate()===Number(d))date=y+'-'+mo+'-'+d;}}
+ if(!date){alert('Date DD/MM/YYYY mein enter karein, misal: 28/12/2026');return;}
  let amount=+prompt('Received amount',p.amount);if(!Number.isFinite(amount)||amount<=0){alert('Valid amount enter karein');return;}
  let note=prompt('Payment note',p.note||'');if(note===null)return;
  let method=prompt('Payment method',p.method||'Cash');if(method===null)return;
