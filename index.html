@@ -2709,9 +2709,18 @@ function getSalePurchaseNet(x){
 function tpAccountBalance(accountName){
  const norm=v=>String(v||'').toLowerCase().replace(/[^a-z]/g,'');
  const target=norm(accountName);let bal=0;
+ const walletNames=['Bank Al Habib','UBL','Faysal Bank','EasyPaisa','JazzCash'];
+ const resolve=x=>{
+  const explicit=[x.bankName,x.receivedAccount,x.paidAccount,x.paymentAccount,x.wallet,x.account].map(norm);
+  const named=walletNames.find(n=>explicit.includes(norm(n)));
+  if(named)return named;
+  // Older payment records often stored only "Bank Amount" in account;
+  // in that case use the selected payment method (e.g. EasyPaisa).
+  const method=norm(x.method||x.paymentMethod||x.paymentMode);
+  return walletNames.find(n=>norm(n)===method)||'';
+ };
  const add=(x,defaultType='received')=>{
-  const names=[x.account,x.bankName,x.receivedAccount,x.paidAccount,x.paymentAccount,x.wallet,x.method,x.paymentMethod].map(norm);
-  if(!names.includes(target))return;
+  if(resolve(x)!==accountName)return;
   const type=String(x.type||defaultType).toLowerCase();
   bal+=(type==='paid'||type==='debit'||type==='expense'?-1:1)*(+x.amount||+x.paid||0);
  };
@@ -2719,8 +2728,9 @@ function tpAccountBalance(accountName){
  (db.payments||[]).forEach(x=>add(x));
  (db.supplierPayments||[]).forEach(x=>add(x,'paid'));
  (db.adjustmentCustomerPayments||[]).forEach(x=>add(x));
- (db.sales||[]).forEach(x=>{if(x.account||x.bankName||x.paymentAccount)add({...x,amount:x.paid});});
- (db.purchases||[]).forEach(x=>{if(x.account||x.bankName||x.paymentAccount)add({...x,amount:x.paid},'paid');});
+ (db.sales||[]).forEach(x=>{if(x.paid>0)add({...x,amount:x.paid});});
+ (db.purchases||[]).forEach(x=>{if(x.paid>0)add({...x,amount:x.paid},'paid');});
+ (db.expenses||[]).forEach(x=>add(x,'paid'));
  return bal;
 }
 function renderTotalPayment(){
