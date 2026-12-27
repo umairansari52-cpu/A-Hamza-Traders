@@ -2747,7 +2747,7 @@ function renderTotalPayment(){
  const customerTotal=customers.reduce((sum,c)=>sum+getCustomerLedgerRows(c.id).reduce((a,x)=>a+(+x.debit||0)-(+x.credit||0),0),0);
  const supplierNames=[...(db.suppliers||[]).map(x=>x.name),...(db.purchases||[]).map(x=>x.supplier),...(db.supplierPayments||[]).map(x=>x.supplier)].filter(Boolean);
  const uniqueSuppliers=[...new Map(supplierNames.map(n=>[supplierKey(n),n])).values()];
- const supplierTotal=uniqueSuppliers.reduce((sum,n)=>{const k=supplierKey(n);const purchases=(db.purchases||[]).filter(x=>supplierKey(x.supplier)===k&&onDate(x));const invoiceDue=purchases.reduce((a,x)=>a+(Number.isFinite(+x.due)?(+x.due):Math.max(0,(+x.total||0)-(+x.paid||0))),0);const paid=(db.supplierPayments||[]).filter(x=>supplierKey(x.supplier)===k&&onDate(x)).reduce((a,x)=>a+(+x.amount||0),0);return sum+invoiceDue-paid;},0);
+ const supplierTotal=uniqueSuppliers.reduce((sum,n)=>{const k=supplierKey(n);const purchases=(db.purchases||[]).filter(x=>supplierKey(x.supplier)===k&&String(x.date||'')<=cutoff);const invoiceDue=purchases.reduce((a,x)=>a+Math.max(0,(+x.total||0)-(+x.paid||0)),0);const paid=(db.supplierPayments||[]).filter(x=>supplierKey(x.supplier)===k&&String(x.date||'')<=cutoff).reduce((a,x)=>a+(+x.amount||0),0);return sum+invoiceDue-paid;},0);
  loanEnsure();
  const cutoff=selectedDate||'9999-12-31'; const loanTotal=(db.loans||[]).reduce((sum,x)=>sum+((String(x.date||'')<=cutoff)?(+x.amount||0):0)-(x.repayments||[]).filter(r=>String(r.date||'')<=cutoff).reduce((a,r)=>a+(+r.amount||0),0),0);
  const adjustmentCreated=(db.adjustments||[]).filter(x=>String(x.date||'')<=cutoff).reduce((a,x)=>a+(+x.discount||0),0);
