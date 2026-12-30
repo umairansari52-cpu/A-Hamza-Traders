@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hamza-traders-v171';
+const CACHE_NAME = 'hamza-traders-v172';
 
 self.addEventListener('install', event => {
   event.waitUntil(
