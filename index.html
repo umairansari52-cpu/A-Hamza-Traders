@@ -1360,6 +1360,11 @@ startProductAutocomplete();
 <div class="actions no-print"><button class="primary" onclick="printDailySummary()">Print Preview / PDF</button><button class="secondary" onclick="shareDailySummary()">Share on WhatsApp</button></div>
 </div>
 <div class="card">
+<h2>Daily Cash / Bank & Loan Detail</h2>
+<p class="muted">Selected date ke tamam cash/bank received aur paid entries, supplier payments aur loan received/repayment.</p>
+<div class="tablewrap"><table><thead><tr><th>Details</th><th>Received (Rs)</th><th>Paid (Rs)</th><th>Account / Method</th></tr></thead><tbody id="dailyCashRows"></tbody><tfoot><tr><th>Total</th><th id="dailyCashReceived">0.00</th><th id="dailyCashPaid">0.00</th><th></th></tr></tfoot></table></div>
+</div>
+<div class="card">
 <h2>Customer Outstanding</h2>
 <div class="actions no-print"><button class="primary" onclick="printCustomerOutstanding()">Print Preview / PDF</button><button class="secondary" onclick="shareCustomerOutstanding()">Share on WhatsApp</button></div>
 <div class="tablewrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Outstanding (Rs)</th></tr></thead><tbody id="outstandingRows"></tbody><tfoot><tr><th colspan="2">Grand Total</th><th id="outstandingGrand">0.00</th></tr></tfoot></table></div>
@@ -2658,17 +2663,30 @@ function dailySummaryData(date){
  let profit=totalSales-soldTPCost;
  return {date,totalSales,totalPurchase,totalExpenses,recovery,profit,netProfit:profit-totalExpenses};
 }
+function dailyCashFlowRows(date){
+ const manual=(db.cashBankEntries||[]).map(x=>({...x,_auto:false}));
+ const automatic=typeof cbAutoEntries==='function'?cbAutoEntries():[];
+ return [...manual,...automatic].filter(x=>String(x.date||'')===String(date)).map(x=>({
+  description:x.description||x.remarks||x.details||'Cash / Bank Entry',
+  received:String(x.type||'').toLowerCase()==='received'?(+x.amount||0):0,
+  paid:String(x.type||'').toLowerCase()==='paid'?(+x.amount||0):0,
+  account:x.displayAccount||x.account||x.method||'Cash / Bank'
+ })).filter(x=>x.received||x.paid);
+}
 function renderBusinessReports(){
  let d=dailySummaryData(reportDate());
  [['dailySales',d.totalSales],['dailyPurchases',d.totalPurchase],['dailyExpenses',d.totalExpenses],['dailyRecovery',d.recovery],['dailyProfit',d.profit],['dailyNetProfit',d.netProfit]].forEach(([id,v])=>{let e=document.getElementById(id);if(e)e.textContent='Rs '+money(v)});
+ const cashRows=dailyCashFlowRows(d.date),received=cashRows.reduce((a,x)=>a+x.received,0),paid=cashRows.reduce((a,x)=>a+x.paid,0);
+ const cashBody=document.getElementById('dailyCashRows');if(cashBody)cashBody.innerHTML=cashRows.map(x=>'<tr><td>'+esc(x.description)+'</td><td>'+money(x.received)+'</td><td>'+money(x.paid)+'</td><td>'+esc(x.account)+'</td></tr>').join('')||'<tr><td colspan="4">Is date ki koi cash/bank entry nahi</td></tr>';
+ const cashReceived=document.getElementById('dailyCashReceived'),cashPaid=document.getElementById('dailyCashPaid');if(cashReceived)cashReceived.textContent=money(received);if(cashPaid)cashPaid.textContent=money(paid);
  let list=db.customers.map(c=>({c,amount:balance(c)})).filter(x=>Math.abs(x.amount)>.004).sort((a,b)=>b.amount-a.amount);
  document.getElementById('outstandingRows').innerHTML=list.map(x=>`<tr><td>${esc(x.c.name)}</td><td>${esc(x.c.phone||'')}</td><td>${money(x.amount)}</td></tr>`).join('')||'<tr><td colspan="3">No outstanding balance</td></tr>';
  document.getElementById('outstandingGrand').textContent=money(list.reduce((a,x)=>a+x.amount,0));
 }
-function printDailySummary(){let d=dailySummaryData(reportDate()),content=`<p><b>Date:</b> ${esc(d.date)}</p><table><tr><th>Total Sales</th><td>${money(d.totalSales)}</td></tr><tr><th>Total Purchase</th><td>${money(d.totalPurchase)}</td></tr><tr><th>Expenses</th><td>${money(d.totalExpenses)}</td></tr><tr><th>Customer Recovery</th><td>${money(d.recovery)}</td></tr><tr><th>Gross Profit</th><td>${money(d.profit)}</td></tr><tr><th>Profit After Expenses</th><td>${money(d.netProfit)}</td></tr></table>`;openPrintPage('Daily Summary',content)}
+function printDailySummary(){let d=dailySummaryData(reportDate()),rows=dailyCashFlowRows(d.date),received=rows.reduce((a,x)=>a+x.received,0),paid=rows.reduce((a,x)=>a+x.paid,0),cashTable='<table><thead><tr><th>Details</th><th>Received</th><th>Paid</th><th>Account / Method</th></tr></thead><tbody>'+ (rows.map(x=>'<tr><td>'+esc(x.description)+'</td><td>'+money(x.received)+'</td><td>'+money(x.paid)+'</td><td>'+esc(x.account)+'</td></tr>').join('')||'<tr><td colspan="4">No entries</td></tr>')+'</tbody><tfoot><tr><th>Total</th><th>'+money(received)+'</th><th>'+money(paid)+'</th><th></th></tr></tfoot></table>',content='<p><b>Date:</b> '+esc(d.date)+'</p><table><tr><th>Total Sales</th><td>'+money(d.totalSales)+'</td></tr><tr><th>Total Purchase</th><td>'+money(d.totalPurchase)+'</td></tr><tr><th>Expenses</th><td>'+money(d.totalExpenses)+'</td></tr><tr><th>Customer Recovery</th><td>'+money(d.recovery)+'</td></tr><tr><th>Gross Profit</th><td>'+money(d.profit)+'</td></tr><tr><th>Profit After Expenses</th><td>'+money(d.netProfit)+'</td></tr></table><h3>Daily Cash / Bank & Loan Detail</h3>'+cashTable;openPrintPage('Daily Summary',content)}
 function printCustomerOutstanding(){renderBusinessReports();let rows=document.getElementById('outstandingRows').innerHTML,grand=document.getElementById('outstandingGrand').textContent;openPrintPage('Customer Outstanding',`<table><thead><tr><th>Customer</th><th>Phone</th><th>Outstanding</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th colspan="2">Grand Total</th><th>${grand}</th></tr></tfoot></table>`)}
 function shareReportText(title,body){let msg=title+'\nA.Hamza Traders\n'+body;let url='https://wa.me/?text='+encodeURIComponent(msg);try{if(navigator.share){navigator.share({title,text:msg}).catch(()=>{location.href=url});return}}catch(e){}location.href=url}
-function shareDailySummary(){let d=dailySummaryData(reportDate());shareReportText('Daily Summary','Date: '+d.date+'\nSales: Rs '+money(d.totalSales)+'\nPurchase: Rs '+money(d.totalPurchase)+'\nExpenses: Rs '+money(d.totalExpenses)+'\nRecovery: Rs '+money(d.recovery)+'\nGross Profit: Rs '+money(d.profit)+'\nProfit After Expenses: Rs '+money(d.netProfit))}
+function shareDailySummary(){let d=dailySummaryData(reportDate()),rows=dailyCashFlowRows(d.date),received=rows.reduce((a,x)=>a+x.received,0),paid=rows.reduce((a,x)=>a+x.paid,0),detail=rows.map(x=>x.description+': Received Rs '+money(x.received)+', Paid Rs '+money(x.paid)+', Account '+x.account).join('\n');shareReportText('Daily Summary','Date: '+d.date+'\nSales: Rs '+money(d.totalSales)+'\nPurchase: Rs '+money(d.totalPurchase)+'\nExpenses: Rs '+money(d.totalExpenses)+'\nRecovery: Rs '+money(d.recovery)+'\nGross Profit: Rs '+money(d.profit)+'\nProfit After Expenses: Rs '+money(d.netProfit)+'\n\nDaily Cash / Bank & Loan Detail\n'+(detail||'No entries')+'\nTotal Received: Rs '+money(received)+'\nTotal Paid: Rs '+money(paid))}
 function shareCustomerOutstanding(){let rows=db.customers.map(c=>({c,amount:balance(c)})).filter(x=>Math.abs(x.amount)>.004).sort((a,b)=>b.amount-a.amount);let body=rows.map(x=>x.c.name+': Rs '+money(x.amount)).join('\n')+'\nGrand Total: Rs '+money(rows.reduce((a,x)=>a+x.amount,0));shareReportText('Customer Outstanding',body||'No outstanding balance')}
 
 function renderDashboard(){document.querySelectorAll('#dashboard .card').forEach(el=>{if(/sales\s*profit/i.test(el.textContent||''))el.remove()});let d=today(),s=db.sales.filter(x=>x.date===d),sampleSales=s.filter(x=>x.kind==='sampleSale');document.getElementById('dashSales').textContent='Rs '+money(s.reduce((a,x)=>a+netSaleAmount(x),0));document.getElementById('dashSampleSales').textContent='Rs '+money(sampleSales.reduce((a,x)=>a+(+x.total||0),0));document.getElementById('dashCustomers').textContent=db.customers.length;document.getElementById('dashProducts').textContent=db.products.length}
