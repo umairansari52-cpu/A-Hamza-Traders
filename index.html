@@ -835,7 +835,7 @@ startProductAutocomplete();
 <h3>Sales History</h3>
 <div class="grid">
 <div><label>Date From</label><input id="shFrom" type="date" onchange="renderLists()"></div>
-<div><label>Date To</label><input id="shTo" type="date" onchange="renderLists()"></div>
+<div><label>Date To</label><input id="shTo" type="date" onchange="renderLists()"></div><div><label>Search Product / Customer / Invoice</label><input id="shSearch" placeholder="Product, customer or invoice no." oninput="renderLists()"></div>
 </div>
 <div class="actions no-print">
 <button class="secondary" onclick="printHistory('salesList','Sales History')">Print Preview / PDF</button>
@@ -931,7 +931,7 @@ startProductAutocomplete();
 <h3>Purchase History</h3>
 <div class="grid">
 <div><label>Date From</label><input id="phFrom" type="date" onchange="renderLists()"></div>
-<div><label>Date To</label><input id="phTo" type="date" onchange="renderLists()"></div>
+<div><label>Date To</label><input id="phTo" type="date" onchange="renderLists()"></div><div><label>Search Product / Supplier / Invoice</label><input id="phSearch" placeholder="Product, supplier or invoice no." oninput="renderLists()"></div>
 </div>
 <div class="actions no-print">
 <button class="secondary" onclick="printHistory('purchaseList','Purchase History')">Print Preview / PDF</button>
@@ -990,8 +990,8 @@ startProductAutocomplete();
 </div>
 <div class="actions no-print"><button type="button" class="secondary" onclick="toggleHistoryCard('samplePurchaseHistoryCard',this)">📋 Show Sample Purchase History</button></div>
 
-<div class="card history-collapsed" id="sampleSalesHistoryCard"><h3>Sample Sales History</h3><div class="grid"><div><label>Date From</label><input id="sshFrom" type="date" onchange="renderSampleHistoryNew()"></div><div><label>Date To</label><input id="sshTo" type="date" onchange="renderSampleHistoryNew()"></div><div><label>Search Party / Invoice No.</label><input id="sshSearch" placeholder="Customer or invoice number" oninput="renderSampleHistoryNew()"></div></div><div class="actions no-print"><button class="secondary" onclick="printHistory('sampleSalesHistory','Sample Sales History')">Print Preview / PDF</button></div><div class="tablewrap"><table><thead><tr><th>Party Name</th><th>Invoice No.</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="sampleSalesHistory"></tbody></table></div></div>
-<div class="card history-collapsed" id="samplePurchaseHistoryCard"><h3>Sample Purchase History</h3><div class="grid"><div><label>Date From</label><input id="sphFrom" type="date" onchange="renderSampleHistoryNew()"></div><div><label>Date To</label><input id="sphTo" type="date" onchange="renderSampleHistoryNew()"></div><div><label>Search Party / Invoice No.</label><input id="sphSearch" placeholder="Supplier or invoice number" oninput="renderSampleHistoryNew()"></div></div><div class="actions no-print"><button class="secondary" onclick="printHistory('samplePurchaseHistory','Sample Purchase History')">Print Preview / PDF</button></div><div class="tablewrap"><table><thead><tr><th>Party Name</th><th>Invoice No.</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="samplePurchaseHistory"></tbody></table></div></div>
+<div class="card history-collapsed" id="sampleSalesHistoryCard"><h3>Sample Sales History</h3><div class="grid"><div><label>Date From</label><input id="sshFrom" type="date" onchange="renderSampleHistoryNew()"></div><div><label>Date To</label><input id="sshTo" type="date" onchange="renderSampleHistoryNew()"></div><div><label>Search Product / Customer / Invoice</label><input id="sshSearch" placeholder="Product, customer or invoice no." oninput="renderSampleHistoryNew()"></div></div><div class="actions no-print"><button class="secondary" onclick="printHistory('sampleSalesHistory','Sample Sales History')">Print Preview / PDF</button></div><div class="tablewrap"><table><thead><tr><th>Party Name</th><th>Invoice No.</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="sampleSalesHistory"></tbody></table></div></div>
+<div class="card history-collapsed" id="samplePurchaseHistoryCard"><h3>Sample Purchase History</h3><div class="grid"><div><label>Date From</label><input id="sphFrom" type="date" onchange="renderSampleHistoryNew()"></div><div><label>Date To</label><input id="sphTo" type="date" onchange="renderSampleHistoryNew()"></div><div><label>Search Product / Supplier / Invoice</label><input id="sphSearch" placeholder="Product, supplier or invoice no." oninput="renderSampleHistoryNew()"></div></div><div class="actions no-print"><button class="secondary" onclick="printHistory('samplePurchaseHistory','Sample Purchase History')">Print Preview / PDF</button></div><div class="tablewrap"><table><thead><tr><th>Party Name</th><th>Invoice No.</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="samplePurchaseHistory"></tbody></table></div></div>
 </section>
 <section id="adjustment" class="tab">
 <div class="card">
@@ -2312,8 +2312,8 @@ function renderSampleHistoryNew(){
  let qs=(document.getElementById('sshSearch')?.value||'').trim().toLowerCase();
  let qp=(document.getElementById('sphSearch')?.value||'').trim().toLowerCase();
  let isSample=x=>/sample/i.test(String(x.kind||''))||!!x.sampleType||!!x.isSample||x.type==='sample';
- let ss=(db.sales||[]).filter(x=>(x.kind==='sampleSale'||isSample(x))&&(!fromS||x.date>=fromS)&&(!toS||x.date<=toS)&&(!qs||String(x.customer||'').toLowerCase().includes(qs)||String(x.no||'').toLowerCase().includes(qs))).slice().reverse();
- let sp=(db.purchases||[]).filter(x=>{let k=String(x.kind||'').toLowerCase();let isSamplePurchase=k==='samplepurchase'||(k==='sample'&&!!x.supplier&&!x.customer);return isSamplePurchase&&(!fromP||x.date>=fromP)&&(!toP||x.date<=toP)&&(!qp||String(x.supplier||'').toLowerCase().includes(qp)||String(x.no||'').toLowerCase().includes(qp));}).slice().reverse();
+ let ss=(db.sales||[]).filter(x=>(x.kind==='sampleSale'||isSample(x))&&(!fromS||x.date>=fromS)&&(!toS||x.date<=toS)&&(!qs||String(x.customer||'').toLowerCase().includes(qs)||String(x.no||'').toLowerCase().includes(qs)||(x.items||[]).some(it=>String(it.name||it.product||'').toLowerCase().includes(qs)))).slice().reverse();
+ let sp=(db.purchases||[]).filter(x=>{let k=String(x.kind||'').toLowerCase();let isSamplePurchase=k==='samplepurchase'||(k==='sample'&&!!x.supplier&&!x.customer);return isSamplePurchase&&(!fromP||x.date>=fromP)&&(!toP||x.date<=toP)&&(!qp||String(x.supplier||'').toLowerCase().includes(qp)||String(x.no||'').toLowerCase().includes(qp)||(x.items||[]).some(it=>String(it.name||it.product||'').toLowerCase().includes(qp)));}).slice().reverse();
  let a=document.getElementById('sampleSalesHistory'),b=document.getElementById('samplePurchaseHistory');
  if(a)a.innerHTML=ss.map(x=>`<tr><td>${esc(x.customer||'Cash Customer')}</td><td>${esc(x.no||'')}</td><td>${money(x.total||0)}</td><td><button onclick="printSampleSaleRecord('${esc(x.no)}')">Print Preview</button> <button onclick="editSampleSale('${esc(x.no)}')">Edit Invoice</button> <button class="danger" onclick="deleteSampleSale('${esc(x.no)}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="4">No sample sales</td></tr>';
  if(b)b.innerHTML=sp.map(x=>`<tr><td>${esc(x.supplier||'Sample Supplier')}</td><td>${esc(x.no||'')}</td><td>${money(x.total||0)}</td><td><button onclick="printSamplePurchaseRecord('${esc(x.no)}')">Print Preview</button> <button onclick="editSamplePurchase('${esc(x.no)}')">Edit Invoice</button> <button class="danger" onclick="deleteSamplePurchase('${esc(x.no)}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="4">No sample purchases</td></tr>';
@@ -3430,8 +3430,10 @@ let s=document.getElementById('salesList');
 let p=document.getElementById('purchaseList');
 
 let sf=document.getElementById('shFrom')?.value||'',st=document.getElementById('shTo')?.value||'',pf=document.getElementById('phFrom')?.value||'',pt=document.getElementById('phTo')?.value||'';
-let sales=(db.sales||[]).map((x,i)=>({x,i})).filter(({x})=>x.kind!=='sampleSale'&&!x.sampleType&&(!sf||x.date>=sf)&&(!st||x.date<=st)).sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||b.i-a.i);
-let purchases=(db.purchases||[]).map((x,i)=>({x,i})).filter(({x})=>{const k=String(x.kind||'').toLowerCase();const samplePurchase=k==='samplepurchase'||k==='sample';return !samplePurchase&&(!pf||x.date>=pf)&&(!pt||x.date<=pt)}).sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||b.i-a.i);
+let ssq=(document.getElementById('shSearch')?.value||'').trim().toLowerCase(),ppq=(document.getElementById('phSearch')?.value||'').trim().toLowerCase();
+let hasProduct=(x,q)=>!q||(x.items||[]).some(it=>String(it.name||it.product||'').toLowerCase().includes(q));
+let sales=(db.sales||[]).map((x,i)=>({x,i})).filter(({x})=>x.kind!=='sampleSale'&&!x.sampleType&&(!sf||x.date>=sf)&&(!st||x.date<=st)&&(!ssq||String(x.customer||'').toLowerCase().includes(ssq)||String(x.no||'').toLowerCase().includes(ssq)||hasProduct(x,ssq))).sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||b.i-a.i);
+let purchases=(db.purchases||[]).map((x,i)=>({x,i})).filter(({x})=>{const k=String(x.kind||'').toLowerCase();const samplePurchase=k==='samplepurchase'||k==='sample';return !samplePurchase&&(!pf||x.date>=pf)&&(!pt||x.date<=pt)&&(!ppq||String(x.supplier||'').toLowerCase().includes(ppq)||String(x.no||'').toLowerCase().includes(ppq)||hasProduct(x,ppq))}).sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||b.i-a.i);
 
 if(s)s.innerHTML=sales.map(({x,i})=>`<tr><td>${esc(x.no||'')}</td><td>${esc(x.date||'')}</td><td>${esc(x.customer||'')}</td><td>${money(x.total||0)}</td><td><button data-i="${i}" data-a="sv">View</button> <button data-i="${i}" data-a="se">Edit</button> <button data-i="${i}" data-a="sd">Delete</button></td></tr>`).join('')||'<tr><td colspan="5">No invoice</td></tr>';
 
